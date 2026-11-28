@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeRoast AI — Resume Analyzer & Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            serif: ['Merriweather', 'serif'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            charcoal: '#121216',
+            slatecard: '#18181f',
+            ember: '#f97316',
+            crimson: '#ef4444',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius:8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+    .animate-scan { animation: scanLine 1.4s ease-in-out infinite; }
+    @keyframes emberGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(249, 115, 22, 0.25); }
+      50% { box-shadow: 0 0 32px rgba(239, 68, 68, 0.45); }
+    }
+    .ember-glow { animation: emberGlow 3s infinite; }
+    .score-ring-circle { transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.5s ease; }
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      #print-area-wrapper { display: block !important; position: static !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: #ffffff !important; }
+      #resume-preview-sheet { box-shadow: none !important; border: none !important; padding: 0.4in 0.5in !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%23ff5a1f%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23e11d48%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M33 13c1 7-3 11-7 15-3 3-5 7-5 11 0 7 5 12 12 12s12-5 12-12c0-5-3-9-6-13 0 4-2 6-4 7 1-5 1-13-2-20z%27 fill=%27%23fff%27/%3E%3C/svg%3E" />
+</head>
+<body class="bg-obsidian text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-orange-500/30 selection:text-orange-200">
+
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- GOOGLE AUTH LOGIN PAGE -->
+  <div id="login-screen" class="no-print min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-orange-950/30 via-obsidian to-obsidian">
+    <div class="max-w-md w-full bg-charcoal border border-zinc-800/90 rounded-3xl p-8 shadow-2xl space-y-6 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 via-red-500 to-amber-500 flex items-center justify-center shadow-xl shadow-orange-500/25">
+        <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <span class="text-[11px] font-mono uppercase tracking-widest px-3 py-1 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+          Cloud ATS Vault · v2.6
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white pt-1">ResumeRoast AI</h1>
+        <p class="text-sm text-zinc-400 leading-relaxed">
+          Sign in with Google to analyze resumes, get brutal XYZ rewrites, and automatically save every roasted resume to your MongoDB cloud vault.
+        </p>
+      </div>
+
+      <div class="pt-2 flex flex-col items-center gap-3">
+        <div id="google-signin-btn-container" class="min-h-[44px] flex items-center justify-center"></div>
+        <p id="google-config-hint" class="hidden text-[11px] text-amber-400/90 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
+          Add <code class="font-mono">GOOGLE_CLIENT_ID</code> in <code class="font-mono">.env</code> to enable live Google Sign-In, or use Demo Sign-In below.
+        </p>
+
+        <div class="w-full flex items-center gap-3 my-1">
+          <div class="h-px bg-zinc-800 flex-1"></div>
+          <span class="text-[11px] font-mono text-zinc-500 uppercase">or</span>
+          <div class="h-px bg-zinc-800 flex-1"></div>
+        </div>
+
+        <button type="button" onclick="loginAsDemoUser()"
+          class="w-full py-3 px-4 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>👤</span>
+          <span>Continue as Siddharth Yadav (Demo Account)</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-zinc-800/80 flex items-center justify-center gap-4 text-[11px] text-zinc-500">
+        <span id="db-status-pill" class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Checking MongoDB...
+        </span>
+        <span>·</span>
+        <span>Deterministic ATS Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP WORKSPACE -->
+  <div id="app-workspace" class="hidden flex-1 flex flex-col">
+    <header class="no-print sticky top-0 z-40 border-b border-zinc-800/80 bg-obsidian/85 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+        <button type="button" onclick="resetEntireApp()" title="Reset & Refresh ResumeRoast AI"
+          class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 via-red-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent group-hover:from-orange-300 group-hover:to-white transition">
+                ResumeRoast AI
+              </h1>
+              <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                v2.6
+              </span>
+            </div>
+            <p class="text-[11px] text-zinc-400 hidden sm:block">ATS Roaster, Builder &amp; MongoDB History</p>
+          </div>
+        </button>
+
+        <nav class="flex items-center bg-charcoal p-1 rounded-xl border border-zinc-800 w-full lg:w-auto justify-between lg:justify-start" role="tablist">
+          <button id="tab-btn-roast" onclick="switchTab('roast')" role="tab"
+            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm">
+            <span>🔥</span><span>Roast</span>
+          </button>
+          <button id="tab-btn-build" onclick="switchTab('build')" role="tab"
+            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-all border border-transparent">
+            <span>✨</span><span>Builder</span>
+          </button>
+          <button id="tab-btn-history" onclick="switchTab('history')" role="tab"
+            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-all border border-transparent">
+            <span>🗄️</span><span>Saved Resumes</span>
+            <span id="history-count-badge" class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300">0</span>
+          </button>
+          <button id="tab-btn-samples" onclick="switchTab('samples')" role="tab"
+            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-all border border-transparent">
+            <span>📂</span><span>Samples</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2 bg-charcoal border border-zinc-800 rounded-xl px-2.5 py-1.5">
+            <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full hidden object-cover" />
+            <span id="user-fallback-icon" class="w-6 h-6 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold flex items-center justify-center">S</span>
+            <span id="user-display-name" class="text-xs font-semibold text-zinc-200 max-w-[130px] truncate">Siddharth Yadav</span>
+          </div>
+          <button type="button" onclick="logoutUser()" title="Sign Out"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-red-950/40 text-zinc-400 hover:text-red-300 border border-zinc-800 hover:border-red-500/30 transition cursor-pointer">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- TAB 1: ROAST & ANALYZE -->
+      <section id="view-roast" class="no-print space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 shadow-xl space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+                  1. Paste or Upload Resume
+                </h2>
+                <div class="flex items-center gap-2">
+                  <label class="cursor-pointer text-xs font-medium px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    <span id="upload-btn-label">Upload PDF / .txt</span>
+                    <input type="file" id="resume-file-input" accept=".pdf,.txt,.md,.text" class="hidden" onchange="resetPhotoForNewResume(); handleFileUpload(event)" />
+                  </label>
+                  <button onclick="switchTab('samples')" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 text-orange-300 border border-zinc-700/80 transition">
+                    Samples
+                  </button>
+                </div>
+              </div>
+
+              <div class="relative rounded-xl overflow-hidden border border-zinc-800 focus-within:border-orange-500/60 transition bg-obsidian">
+                <textarea id="resume-input" rows="11"
+                  placeholder="Paste your entire resume text here OR click 'Upload PDF / .txt' above..."
+                  class="w-full bg-transparent text-zinc-200 text-xs sm:text-sm font-mono p-3.5 focus:outline-none resize-y leading-relaxed placeholder:text-zinc-600"></textarea>
+
+                <div id="scan-overlay" class="hidden absolute inset-0 bg-obsidian/85 backdrop-blur-xs flex flex-col items-center justify-center z-10 pointer-events-none">
+                  <div class="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-orange-500 to-transparent shadow-[0_0_15px_#f97316] animate-scan"></div>
+                  <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center mb-3 animate-bounce">
+                    <span class="text-2xl">🔥</span>
+                  </div>
+                  <p id="scan-status-text" class="text-sm font-bold text-orange-300 tracking-wide">Auditing role fit &amp; saving to MongoDB...</p>
+                  <p class="text-xs text-zinc-400 mt-1">Running deterministic ATS &amp; AI critique</p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1">
+                <span id="word-count-label">0 words · 0 bullets detected</span>
+                <button onclick="clearResumeInput()" class="hover:text-zinc-300 transition">Clear text</button>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                <label for="role-select" class="text-xs font-semibold text-zinc-300 flex items-center justify-between">
+                  <span>Target Job Role</span>
+                  <span class="text-[11px] text-orange-400/90">Scores role match strictly</span>
+                </label>
+                <select id="role-select" onchange="handleRoleChange()"
+                  class="w-full bg-obsidian border border-zinc-800 focus:border-orange-500/60 rounded-xl text-zinc-200 text-xs p-2.5 focus:outline-none">
+                  <option value="Full-Stack Software Engineer" selected>💻 Full-Stack Software Engineer</option>
+                  <option value="Frontend React Developer">🎨 Frontend React Developer</option>
+                  <option value="Backend Node.js Engineer">⚙️ Backend Node.js Engineer</option>
+                  <option value="Software Development Engineer (SDE)">🚀 Software Development Engineer (SDE)</option>
+                  <option value="Data Analyst / Data Scientist">📊 Data Analyst / Data Scientist</option>
+                  <option value="AI / Machine Learning Engineer">🤖 AI / Machine Learning Engineer</option>
+                  <option value="Senior Product Manager">🧭 Product Manager</option>
+                  <option value="UI/UX Product Designer">✨ UI/UX Product Designer</option>
+                  <option value="DevOps / Cloud Engineer">☁️ DevOps / Cloud Engineer</option>
+                  <option value="Growth Marketing Coordinator">📢 Growth Marketing Intern / Coordinator</option>
+                  <option value="CUSTOM">✏️ Custom Role (Type below)...</option>
+                </select>
+                <input type="text" id="custom-role-input" placeholder="Type your custom target role..."
+                  class="hidden w-full bg-obsidian border border-orange-500/50 rounded-xl text-zinc-200 text-xs p-2.5 focus:outline-none mt-1.5" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="jd-input" class="text-xs font-semibold text-zinc-300 flex items-center justify-between">
+                  <span>Target Job Description <span class="text-zinc-500 font-normal">(Optional)</span></span>
+                  <span class="text-[11px] text-emerald-400/90">Boosts keyword matching</span>
+                </label>
+                <textarea id="jd-input" rows="2"
+                  placeholder="Paste job description here for exact JD keyword comparison..."
+                  class="w-full bg-obsidian border border-zinc-800 focus:border-orange-500/60 rounded-xl text-zinc-200 text-xs p-3 focus:outline-none resize-none placeholder:text-zinc-600"></textarea>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <label class="text-xs font-semibold text-zinc-300 block">2. Choose Roast Intensity</label>
+                <div class="grid grid-cols-3 gap-2" id="intensity-selector">
+                  <button type="button" data-intensity="gentle" onclick="setIntensity('gentle')"
+                    class="intensity-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian/80 hover:border-zinc-700 text-left transition flex flex-col gap-1">
+                    <span class="text-base">🌱</span>
+                    <span class="text-xs font-bold text-zinc-200">Gentle Coach</span>
+                    <span class="text-[10px] text-zinc-500 leading-tight">Constructive &amp; encouraging</span>
+                  </button>
+
+                  <button type="button" data-intensity="recruiter" onclick="setIntensity('recruiter')"
+                    class="intensity-btn p-2.5 rounded-xl border border-orange-500/60 bg-orange-500/10 text-left transition flex flex-col gap-1">
+                    <span class="text-base">💼</span>
+                    <span class="text-xs font-bold text-orange-300">Recruiter Reality</span>
+                    <span class="text-[10px] text-zinc-400 leading-tight">Direct ATS &amp; hiring critique</span>
+                  </button>
+
+                  <button type="button" data-intensity="ramsay" onclick="setIntensity('ramsay')"
+                    class="intensity-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian/80 hover:border-zinc-700 text-left transition flex flex-col gap-1">
+                    <span class="text-base">🤬</span>
+                    <span class="text-xs font-bold text-zinc-200">Gordon Ramsay</span>
+                    <span class="text-[10px] text-zinc-500 leading-tight">Savage, hilarious &amp; unfiltered</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-sm">🧠</span>
+                  <div>
+                    <p class="text-xs font-semibold text-zinc-200">Deep AI Critique &amp; Auto-Save</p>
+                    <p class="text-[10px] text-zinc-500">Groq AI analysis + saves to MongoDB</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="use-gemini-toggle" class="sr-only peer" checked>
+                  <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                </label>
+              </div>
+
+              <button id="roast-submit-btn" onclick="runRoastAnalysis()"
+                class="w-full py-3.5 px-5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-orange-500 via-red-500 to-rose-600 hover:from-orange-400 hover:via-red-400 hover:to-rose-500 shadow-lg shadow-orange-600/25 ember-glow transition-all active:scale-[0.99] flex items-center justify-center gap-2">
+                <span>Roast My Resume 🔥</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Analysis Dashboard -->
+          <div class="lg:col-span-7 space-y-5">
+            <div id="roast-empty-state" class="bg-charcoal border border-zinc-800/90 rounded-2xl p-8 sm:p-12 text-center space-y-5 shadow-xl">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-orange-500/20 to-red-500/20 border border-orange-500/30 flex items-center justify-center text-3xl">
+                🎯
+              </div>
+              <div class="max-w-md mx-auto space-y-2">
+                <h3 class="text-xl font-bold text-zinc-100">Ready to face the truth?</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">
+                  Upload a PDF or paste your resume on the left. Every analysis is automatically saved to your <b>Saved Resumes</b> MongoDB history.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <button onclick="loadSampleAndRoast('fluff')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30 hover:bg-orange-500/25 transition">
+                  🔥 Roast "Fluff-Filled Marketing Intern"
+                </button>
+                <button onclick="loadSampleAndRoast('swe')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition">
+                  💻 Test "Junior Software Engineer"
+                </button>
+                <button onclick="loadSampleAndRoast('pm')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition">
+                  📊 Test "Product Manager"
+                </button>
+              </div>
+            </div>
+
+            <div id="roast-results-dashboard" class="hidden space-y-5">
+              <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex flex-col sm:flex-row items-center gap-6">
+                  <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                    <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                      <circle cx="60" cy="60" r="52" fill="none" stroke="#27272a" stroke-width="10" />
+                      <circle id="overall-score-ring" class="score-ring-circle" cx="60" cy="60" r="52" fill="none"
+                        stroke="#f97316" stroke-width="10" stroke-linecap="round"
+                        stroke-dasharray="326.72" stroke-dashoffset="326.72" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span id="overall-score-value" class="text-3xl font-extrabold tracking-tight text-white">0</span>
+                      <span id="overall-score-grade" class="text-[10px] font-mono uppercase tracking-widest text-orange-400 font-semibold">SCORE</span>
+                    </div>
+                  </div>
+
+                  <div class="flex-1 w-full space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-zinc-200">ATS &amp; Role-Fit Scorecard</h3>
+                        <p id="evaluated-role-label" class="text-[11px] text-zinc-400">Evaluated for: Full-Stack Software Engineer</p>
+                      </div>
+                      <button type="button" onclick="fixEntireResumeAndOpenBuilder()" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5 cursor-pointer">
+                        <span>✨ Fix It For Me &amp; Open in Builder</span>
+                      </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div class="bg-obsidian/80 border border-zinc-800/90 rounded-xl p-3">
+                        <div class="flex justify-between text-xs mb-1.5">
+                          <span class="text-zinc-400 font-medium">Impact &amp; Metrics</span>
+                          <span id="sub-impact-val" class="font-mono font-bold text-zinc-200">0/100</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                          <div id="sub-impact-bar" class="h-full bg-orange-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                      </div>
+
+                      <div class="bg-obsidian/80 border border-zinc-800/90 rounded-xl p-3">
+                        <div class="flex justify-between text-xs mb-1.5">
+                          <span class="text-zinc-400 font-medium">Role &amp; ATS Keywords</span>
+                          <span id="sub-ats-val" class="font-mono font-bold text-zinc-200">0/100</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                          <div id="sub-ats-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                      </div>
+
+                      <div class="bg-obsidian/80 border border-zinc-800/90 rounded-xl p-3">
+                        <div class="flex justify-between text-xs mb-1.5">
+                          <span class="text-zinc-400 font-medium">Action Verbs</span>
+                          <span id="sub-verbs-val" class="font-mono font-bold text-zinc-200">0/100</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                          <div id="sub-verbs-bar" class="h-full bg-blue-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                      </div>
+
+                      <div class="bg-obsidian/80 border border-zinc-800/90 rounded-xl p-3">
+                        <div class="flex justify-between text-xs mb-1.5">
+                          <span class="text-zinc-400 font-medium">Brevity &amp; Clarity</span>
+                          <span id="sub-brevity-val" class="font-mono font-bold text-zinc-200">0/100</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                          <div id="sub-brevity-bar" class="h-full bg-purple-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-gradient-to-br from-charcoal via-charcoal to-orange-950/20 border border-orange-500/30 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <span id="roast-persona-icon" class="text-2xl">💼</span>
+                    <div>
+                      <h3 id="roast-persona-title" class="text-base font-extrabold text-white">The Verdict</h3>
+                      <p id="roast-persona-subtitle" class="text-xs text-orange-300/80">Recruiter Reality Check</p>
+                    </div>
+                  </div>
+                  <span id="ai-badge" class="hidden text-[10px] font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    ✨ Groq AI Verified
+                  </span>
+                </div>
+
+                <div id="roast-verdict-body" class="text-sm text-zinc-200 leading-relaxed space-y-3 bg-obsidian/60 border border-zinc-800/80 rounded-xl p-4"></div>
+
+                <div id="cliches-container" class="space-y-2">
+                  <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">🚩 Red Flags &amp; Buzzwords Caught</p>
+                  <div id="cliches-list" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                      <span>⚡</span>
+                      <span>Line-by-Line Bullet Upgrader (XYZ Formula)</span>
+                    </h3>
+                    <p class="text-xs text-zinc-400">Specific line-level diagnosis + quantified XYZ rewrite.</p>
+                  </div>
+                  <span id="weak-bullets-count" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-500/30 self-start">
+                    0 bullets flagged
+                  </span>
+                </div>
+                <div id="bullet-upgrader-list" class="space-y-3.5"></div>
+              </div>
+
+              <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                      <span>🔍</span>
+                      <span>ATS Keyword &amp; Gap Check</span>
+                    </h3>
+                    <p id="keyword-benchmark-label" class="text-xs text-zinc-400">Compared against role ATS benchmarks</p>
+                  </div>
+                  <span id="keyword-match-rate" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    0% Match
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="bg-obsidian/70 border border-zinc-800/90 rounded-xl p-3.5 space-y-2">
+                    <p class="text-xs font-semibold text-emerald-400">✅ Matched Role Keywords</p>
+                    <div id="matched-keywords-list" class="flex flex-wrap gap-1.5"></div>
+                  </div>
+                  <div class="bg-obsidian/70 border border-zinc-800/90 rounded-xl p-3.5 space-y-2">
+                    <p class="text-xs font-semibold text-amber-400">⚠️ Missing High-Value Keywords</p>
+                    <div id="missing-keywords-list" class="flex flex-wrap gap-1.5"></div>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" onclick="fixEntireResumeAndOpenBuilder()"
+                class="w-full py-4 px-5 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-xl shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>✨ Fix Entire Resume For Me &amp; Load into Builder →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BUILD & POLISH -->
+      <section id="view-build" class="hidden space-y-5">
+        <div class="no-print bg-charcoal border border-zinc-800/90 rounded-2xl p-4 flex flex-col lg:flex-row items-center justify-between gap-4 shadow-lg">
+          <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Template:</span>
+            <div class="flex items-center bg-obsidian p-1 rounded-xl border border-zinc-800">
+              <button onclick="setBuilderTemplate('modern')" id="tpl-btn-modern" class="tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition">Modern Clean</button>
+              <button onclick="setBuilderTemplate('executive')" id="tpl-btn-executive" class="tpl-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">Classic Executive</button>
+              <button onclick="setBuilderTemplate('minimal')" id="tpl-btn-minimal" class="tpl-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">Tech Minimalist</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 pl-1">
+              <span class="text-xs text-zinc-400 mr-1">Accent:</span>
+              <button onclick="setBuilderAccent('#0f172a')" class="w-5 h-5 rounded-full bg-slate-900 border-2 border-white/60 hover:scale-110 transition"></button>
+              <button onclick="setBuilderAccent('#ea580c')" class="w-5 h-5 rounded-full bg-orange-600 border-2 border-transparent hover:scale-110 transition"></button>
+              <button onclick="setBuilderAccent('#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 border-2 border-transparent hover:scale-110 transition"></button>
+              <button onclick="setBuilderAccent('#059669')" class="w-5 h-5 rounded-full bg-emerald-600 border-2 border-transparent hover:scale-110 transition"></button>
+              <button onclick="setBuilderAccent('#7c3aed')" class="w-5 h-5 rounded-full bg-violet-600 border-2 border-transparent hover:scale-110 transition"></button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-end">
+            <button onclick="roastFromBuilder()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30 hover:bg-orange-500/25 transition">🔥 Roast This Draft</button>
+            <button onclick="copyBuilderMarkdown()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">📋 Copy Markdown</button>
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/20 transition">🖨️ Print / Save as PDF</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="no-print lg:col-span-5 space-y-3">
+            <details open class="group bg-charcoal border border-zinc-800/90 rounded-2xl overflow-hidden">
+              <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-zinc-100 flex items-center justify-between select-none bg-zinc-900/40 hover:bg-zinc-900/70 transition">
+                <span class="flex items-center gap-2"><span>👤</span> Personal Information</span>
+                <span class="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div class="p-4 space-y-3 border-t border-zinc-800/80">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div><label class="text-[11px] font-medium text-zinc-400">Full Name</label><input type="text" id="b-name" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                  <div><label class="text-[11px] font-medium text-zinc-400">Target Job Title</label><input type="text" id="b-title" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div><label class="text-[11px] font-medium text-zinc-400">Email</label><input type="email" id="b-email" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                  <div><label class="text-[11px] font-medium text-zinc-400">Phone</label><input type="text" id="b-phone" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div><label class="text-[11px] font-medium text-zinc-400">Location</label><input type="text" id="b-location" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                  <div><label class="text-[11px] font-medium text-zinc-400">LinkedIn / Portfolio URL</label><input type="text" id="b-link" oninput="updateBuilderState()" class="mt-1 w-full bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" /></div>
+                  <div class="sm:col-span-2 flex items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-3">
+                      <img id="b-photo-thumb" src="" alt="Photo" class="w-10 h-10 rounded-lg object-cover border border-zinc-700 hidden" />
+                      <div>
+                        <label class="text-[11px] font-medium text-zinc-400 block">Profile Photo (Stays on Fix It)</label>
+                        <input type="file" id="b-photo" accept="image/*" onchange="handleBuilderPhotoUpload(event)" class="mt-1 text-[11px] text-zinc-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-zinc-800 file:text-zinc-200 hover:file:bg-zinc-700 cursor-pointer" />
+                      </div>
+                    </div>
+                    <button type="button" onclick="clearBuilderPhoto()" class="text-[11px] text-zinc-400 hover:text-rose-400 cursor-pointer">Remove Photo</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details open class="group bg-charcoal border border-zinc-800/90 rounded-2xl overflow-hidden">
+              <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-zinc-100 flex items-center justify-between select-none bg-zinc-900/40 hover:bg-zinc-900/70 transition">
+                <span class="flex items-center gap-2"><span>📝</span> Professional Summary</span>
+                <span class="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div class="p-4 space-y-2 border-t border-zinc-800/80">
+                <textarea id="b-summary" rows="3" oninput="updateBuilderState()" class="w-full bg-obsidian border border-zinc-800 rounded-lg p-3 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none leading-relaxed"></textarea>
+                <div class="flex justify-end">
+                  <button onclick="polishBuilderSummary()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/30 hover:bg-orange-500/25 transition">✨ Remove Fluff &amp; Tighten Summary</button>
+                </div>
+              </div>
+            </details>
+
+            <details open class="group bg-charcoal border border-zinc-800/90 rounded-2xl overflow-hidden">
+              <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-zinc-100 flex items-center justify-between select-none bg-zinc-900/40 hover:bg-zinc-900/70 transition">
+                <span class="flex items-center gap-2"><span>💼</span> Work Experience &amp; Projects</span>
+                <span class="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div class="p-4 space-y-4 border-t border-zinc-800/80">
+                <div id="builder-experience-list" class="space-y-4"></div>
+                <button onclick="addExperienceItem()" class="w-full py-2 rounded-xl border border-dashed border-zinc-700 hover:border-orange-500/60 text-xs font-semibold text-zinc-300 hover:text-orange-300 transition">+ Add Role / Project</button>
+              </div>
+            </details>
+
+            <details open class="group bg-charcoal border border-zinc-800/90 rounded-2xl overflow-hidden">
+              <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-zinc-100 flex items-center justify-between select-none bg-zinc-900/40 hover:bg-zinc-900/70 transition">
+                <span class="flex items-center gap-2"><span>🎓</span> Education</span>
+                <span class="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div class="p-4 space-y-3 border-t border-zinc-800/80">
+                <div id="builder-education-list" class="space-y-3"></div>
+                <button onclick="addEducationItem()" class="w-full py-2 rounded-xl border border-dashed border-zinc-700 hover:border-orange-500/60 text-xs font-semibold text-zinc-300 hover:text-orange-300 transition">+ Add Education</button>
+              </div>
+            </details>
+
+            <details open class="group bg-charcoal border border-zinc-800/90 rounded-2xl overflow-hidden">
+              <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-zinc-100 flex items-center justify-between select-none bg-zinc-900/40 hover:bg-zinc-900/70 transition">
+                <span class="flex items-center gap-2"><span>🛠️</span> Skills &amp; Core Competencies</span>
+                <span class="text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div class="p-4 space-y-3 border-t border-zinc-800/80">
+                <div class="flex gap-2">
+                  <input type="text" id="skill-tag-input" placeholder="Add a skill (press Enter)..." onkeydown="handleSkillKeydown(event)" class="flex-1 bg-obsidian border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:border-orange-500 focus:outline-none" />
+                  <button onclick="addSkillFromInput()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition">Add</button>
+                </div>
+                <div id="builder-skills-tags" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </details>
+          </div>
+
+          <div id="print-area-wrapper" class="lg:col-span-7">
+            <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-3 sm:p-6 shadow-2xl overflow-x-auto">
+              <div id="resume-preview-sheet" class="bg-white text-zinc-900 w-full max-w-[800px] mx-auto min-h-[960px] p-7 sm:p-11 shadow-xl rounded-sm transition-all"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SAVED RESUMES (MONGODB HISTORY) -->
+      <section id="view-history" class="no-print hidden space-y-6">
+        <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+          <div>
+            <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+              <span>🗄️</span>
+              <span>Saved Resumes &amp; Roast History</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+              Stored in MongoDB Atlas for <span id="history-user-email" class="text-orange-300 font-mono"></span>. Reload any previous resume or open its AI-fixed draft in Builder.
+            </p>
+          </div>
+          <button type="button" onclick="loadUserHistory()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition self-start">
+            🔄 Refresh History
+          </button>
+        </div>
+
+        <div id="history-empty-state" class="bg-charcoal border border-zinc-800/90 rounded-2xl p-12 text-center space-y-3">
+          <div class="text-3xl">📭</div>
+          <h3 class="text-base font-bold text-zinc-200">No saved resumes yet</h3>
+          <p class="text-xs text-zinc-400 max-w-md mx-auto">Upload or paste a resume in the <b>Roast</b> tab—it will automatically save here in your MongoDB history.</p>
+        </div>
+
+        <div id="history-list-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- TAB 4: SAMPLE RESUMES -->
+      <section id="view-samples" class="no-print hidden space-y-6">
+        <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-6 sm:p-8 shadow-xl space-y-2">
+          <h2 class="text-xl font-extrabold text-white">One-Click Sample Resumes</h2>
+          <p class="text-sm text-zinc-400">Test the roaster immediately or load a realistic baseline template into the ATS Builder.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-charcoal border border-zinc-800 hover:border-orange-500/50 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xl transition group">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🤡</span>
+                <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">Roast Bait · Score ~38</span>
+              </div>
+              <h3 class="text-lg font-bold text-white group-hover:text-orange-300 transition">Fluff-Filled Marketing Intern</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">Packed with corporate clichés ("hardworking team player", "synergy"), zero metrics, and passive bullets.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadSampleAndRoast('fluff')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-500 to-red-600 text-white hover:opacity-95 transition">🔥 Roast This</button>
+              <button onclick="loadSampleIntoBuilder('fluff')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">Edit in Builder</button>
+            </div>
+          </div>
+
+          <div class="bg-charcoal border border-zinc-800 hover:border-orange-500/50 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xl transition group">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">💻</span>
+                <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Mid Tier · Score ~64</span>
+              </div>
+              <h3 class="text-lg font-bold text-white group-hover:text-orange-300 transition">Junior Software Engineer</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">Solid tech stack (React, Node.js, PostgreSQL), but suffers from task-based bullets instead of impact metrics.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadSampleAndRoast('swe')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-500 to-red-600 text-white hover:opacity-95 transition">🔥 Roast This</button>
+              <button onclick="loadSampleIntoBuilder('swe')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">Edit in Builder</button>
+            </div>
+          </div>
+
+          <div class="bg-charcoal border border-zinc-800 hover:border-orange-500/50 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xl transition group">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">📊</span>
+                <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Strong · Score ~84</span>
+              </div>
+              <h3 class="text-lg font-bold text-white group-hover:text-orange-300 transition">Senior Product Manager</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">High-performing PM resume with crisp XYZ metrics, revenue wins, and a couple of verbose lines.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadSampleAndRoast('pm')" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-500 to-red-600 text-white hover:opacity-95 transition">🔥 Roast This</button>
+              <button onclick="loadSampleIntoBuilder('pm')" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">Edit in Builder</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let currentUploadedFileName = 'Pasted Resume';
+    let savedHistoryRecords = [];
+    let currentIntensity = 'recruiter';
+    let lastAnalysisResult = null;
+    const analysisCache = new Map();
+
+    async function initAuthAndConfig() {
+      try {
+        const res = await fetch('/api/auth/config');
+        const cfg = await res.json();
+
+        const dbPill = document.getElementById('db-status-pill');
+        if (cfg.dbConnected) {
+          dbPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> MongoDB Atlas Connected`;
+        } else {
+          dbPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> MongoDB Offline (Check URI / IP Whitelist)`;
+        }
+
+        if (cfg.googleClientId && window.google?.accounts?.id) {
+          window.google.accounts.id.initialize({
+            client_id: cfg.googleClientId,
+            callback: handleGoogleCredentialResponse
+          });
+          window.google.accounts.id.renderButton(
+            document.getElementById('google-signin-btn-container'),
+            { theme: 'filled_black', size: 'large', shape: 'pill', width: 280 }
+          );
+        } else {
+          document.getElementById('google-config-hint').classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error('Config load error:', err);
+      }
+
+      const stored = localStorage.getItem('resumeroast_user');
+      if (stored) {
+        try { applyAuthenticatedUser(JSON.parse(stored)); } catch (_) {}
+      }
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      try {
+        const res = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: response.credential })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Google Sign-In failed');
+        localStorage.setItem('resumeroast_user', JSON.stringify(data.user));
+        applyAuthenticatedUser(data.user);
+        showToast(`Signed in as ${data.user.name}`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function loginAsDemoUser() {
+      const demoUser = { email: 'siddharth.yadav@resumeroast.ai', name: 'Siddharth Yadav', picture: '' };
+      localStorage.setItem('resumeroast_user', JSON.stringify(demoUser));
+      applyAuthenticatedUser(demoUser);
+      showToast('Signed in as Siddharth Yadav', 'success');
+    }
+
+    function applyAuthenticatedUser(user) {
+      currentUser = user;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-workspace').classList.remove('hidden');
+      document.getElementById('user-display-name').textContent = user.name || user.email;
+      document.getElementById('history-user-email').textContent = user.email;
+
+      const avatar = document.getElementById('user-avatar');
+      const fallback = document.getElementById('user-fallback-icon');
+      if (user.picture) {
+        avatar.src = user.picture;
+        avatar.classList.remove('hidden');
+        fallback.classList.add('hidden');
+      } else {
+        avatar.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        fallback.textContent = (user.name || 'U').charAt(0).toUpperCase();
+      }
+      loadUserHistory();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('resumeroast_user');
+      currentUser = null;
+      document.getElementById('app-workspace').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('Signed out', 'info');
+    }
+
+    async function saveAnalysisToMongoDB(rawText, targetRole, analysis) {
+      if (!currentUser?.email) return;
+      try {
+        const res = await fetch('/api/resumes/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userEmail: currentUser.email,
+            userName: currentUser.name,
+            userPicture: currentUser.picture,
+            fileName: currentUploadedFileName,
+            targetRole,
+            overallScore: analysis.overallScore,
+            subscores: analysis.subscores,
+            rawText,
+            analysisData: analysis
+          })
+        });
+        if (res.ok) await loadUserHistory();
+      } catch (_) {}
+    }
+
+    async function loadUserHistory() {
+      if (!currentUser?.email) return;
+      try {
+        const res = await fetch(`/api/resumes?email=${encodeURIComponent(currentUser.email)}`);
+        const data = await res.json();
+        savedHistoryRecords = data.records || [];
+        document.getElementById('history-count-badge').textContent = savedHistoryRecords.length;
+        renderHistoryGrid();
+      } catch (err) {
+        console.error('History fetch error:', err);
+      }
+    }
+
+    function renderHistoryGrid() {
+      const grid = document.getElementById('history-list-grid');
+      const empty = document.getElementById('history-empty-state');
+
+      if (!savedHistoryRecords.length) {
+        empty.classList.remove('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = savedHistoryRecords.map((rec, idx) => {
+        const dateStr = new Date(rec.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const scoreColor = rec.overallScore >= 80 ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' : rec.overallScore >= 55 ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-red-400 bg-red-500/15 border-red-500/30';
+        return `
+          <div class="bg-charcoal border border-zinc-800 hover:border-orange-500/40 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xl transition">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded-full border font-bold ${scoreColor}">
+                  Score: ${rec.overallScore}/100
+                </span>
+                <span class="text-[11px] text-zinc-500">${escapeHtml(dateStr)}</span>
+              </div>
+              <h3 class="text-base font-bold text-white truncate">${escapeHtml(rec.fileName || 'Resume')}</h3>
+              <p class="text-xs text-orange-300 font-medium">🎯 ${escapeHtml(rec.targetRole)}</p>
+              <p class="text-xs text-zinc-400 line-clamp-2 font-mono bg-obsidian/70 p-2.5 rounded-lg border border-zinc-800/80">
+                ${escapeHtml((rec.rawText || '').slice(0, 140))}...
+              </p>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="restoreHistoryRecord(${idx}, 'roast')"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 transition cursor-pointer">
+                🔥 View Roast
+              </button>
+              <button type="button" onclick="restoreHistoryRecord(${idx}, 'build')"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                ✨ Open Fixed CV
+              </button>
+              <button type="button" onclick="deleteHistoryRecord('${rec._id}')" title="Delete"
+                class="py-2 px-2.5 rounded-xl text-xs bg-zinc-900 hover:bg-red-950/50 text-zinc-400 hover:text-red-400 border border-zinc-800 transition cursor-pointer">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function restoreHistoryRecord(idx, mode) {
+      const rec = savedHistoryRecords[idx];
+      if (!rec) return;
+      document.getElementById('resume-input').value = rec.rawText;
+      updateInputStats();
+      lastAnalysisResult = rec.analysisData;
+
+      if (mode === 'build') {
+        fixEntireResumeAndOpenBuilder();
+      } else {
+        switchTab('roast');
+        renderRoastDashboard(rec.analysisData, rec.targetRole);
+        showToast('Loaded saved analysis from MongoDB!', 'success');
+      }
+    }
+
+    async function deleteHistoryRecord(id) {
+      try {
+        const res = await fetch(`/api/resumes/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast('Deleted from MongoDB history', 'info');
+          loadUserHistory();
+        }
+      } catch (err) {
+        showToast('Failed to delete record', 'error');
+      }
+    }
+
+    function resetEntireApp() {
+      document.getElementById('resume-input').value = '';
+      document.getElementById('jd-input').value = '';
+      document.getElementById('resume-file-input').value = '';
+      document.getElementById('upload-btn-label').textContent = 'Upload PDF / .txt';
+      currentUploadedFileName = 'Pasted Resume';
+      document.getElementById('role-select').value = 'Full-Stack Software Engineer';
+      document.getElementById('custom-role-input').value = '';
+      document.getElementById('custom-role-input').classList.add('hidden');
+      lastAnalysisResult = null;
+      document.getElementById('roast-results-dashboard').classList.add('hidden');
+      document.getElementById('roast-empty-state').classList.remove('hidden');
+      updateInputStats();
+      switchTab('roast');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Workspace reset & refreshed!', 'info');
+    }
+
+    function handleRoleChange() {
+      const sel = document.getElementById('role-select');
+      document.getElementById('custom-role-input').classList.toggle('hidden', sel.value !== 'CUSTOM');
+    }
+
+    function getSelectedRole() {
+      const sel = document.getElementById('role-select');
+      return sel.value === 'CUSTOM'
+        ? (document.getElementById('custom-role-input').value.trim() || 'Full-Stack Software Engineer')
+        : sel.value;
+    }
+
+    const SAMPLE_RESUMES = {
+      fluff: {
+        role: "Growth Marketing Coordinator",
+        jd: "Growth Marketing Coordinator — looking for SEO, Google Analytics, paid social ads, conversion rate optimization, email marketing, A/B testing, and content analytics.",
+        rawText: `SIDDHARTH YADAV\nMarketing Enthusiast & Synergy Driver\nsiddharth.yadav@email.com | (555) 234-5678 | Austin, TX | linkedin.com/in/siddharthyadav\n\nSUMMARY\nHardworking, detail-oriented, and passionate team player with out-of-the-box thinking and strong communication skills. Seeking to leverage dynamic synergy and go-getter attitude to add value as a thought leader in a fast-paced environment.\n\nEXPERIENCE\nMarketing Intern | SparkleBuzz Media | Jun 2025 – Aug 2025\n- Responsible for managing company social media accounts on Instagram and LinkedIn.\n- Helped with brainstorming marketing campaigns and creating engaging content for the brand.\n- Worked on email newsletters and assisted the team with various administrative tasks.\n- Attended weekly meetings and collaborated with cross-functional stakeholders to drive synergy.\n\nCampus Brand Ambassador | FizzPop Beverages | Sep 2024 – May 2025\n- Tasked with handing out free samples on campus and talking to students about the drink.\n- Participated in promotional events and helped increase brand awareness among peers.\n\nEDUCATION\nB.B.A. in Marketing | University of Texas at Austin | May 2025\n\nSKILLS\nMicrosoft Word, PowerPoint, Social Media, Teamwork, Leadership, Hardworking, Fast Learner, Communication`,
+        structured: {
+          name: "Siddharth Yadav", title: "Growth Marketing Coordinator", email: "siddharth.yadav@email.com", phone: "(555) 234-5678", location: "Austin, TX", link: "linkedin.com/in/siddharthyadav",
+          summary: "Hardworking, detail-oriented, and passionate team player with out-of-the-box thinking and strong communication skills.",
+          experience: [{ role: "Marketing Intern", company: "SparkleBuzz Media", dates: "Jun 2025 – Aug 2025", bullets: ["Responsible for managing company social media accounts on Instagram and LinkedIn.", "Helped with brainstorming marketing campaigns and creating engaging content."] }],
+          education: [{ degree: "B.B.A. in Marketing", school: "University of Texas at Austin", year: "May 2025" }],
+          skills: ["Social Media Strategy", "Content Creation", "Google Analytics", "Email Campaigns", "Copywriting"]
+        }
+      },
+      swe: {
+        role: "Full-Stack Software Engineer",
+        jd: "Full Stack Software Engineer — TypeScript, React, Node.js, PostgreSQL, REST APIs, Docker, AWS, CI/CD, automated testing, system performance optimization.",
+        rawText: `SIDDHARTH YADAV\nFull-Stack Software Engineer\nsiddharth.yadav.dev@email.com | +91 98765 43210 | Bengaluru, India | github.com/siddharthyadav-dev\n\nSUMMARY\nFull-stack software engineer with 1.5 years of experience building scalable web applications using React, Node.js, and PostgreSQL. Passionate about clean code and problem solving.\n\nEXPERIENCE\nJunior Software Engineer | CloudCart Technologies | Jul 2024 – Present\n- Worked on developing and maintaining REST APIs using Node.js and Express for the order management service.\n- Fixed frontend bugs and built reusable UI components in React and Tailwind CSS.\n- Responsible for writing SQL queries and optimizing database tables in PostgreSQL.\n- Collaborated with product managers and QA engineers in an Agile Scrum environment.\n\nEDUCATION\nB.Tech in Computer Science & Engineering | RV College of Engineering | 2024\n\nSKILLS\nJavaScript, TypeScript, React, Node.js, Express, PostgreSQL, MongoDB, Git, HTML/CSS, Python`,
+        structured: {
+          name: "Siddharth Yadav", title: "Full-Stack Software Engineer", email: "siddharth.yadav.dev@email.com", phone: "+91 98765 43210", location: "Bengaluru, India", link: "github.com/siddharthyadav-dev",
+          summary: "Full-stack software engineer with 1.5+ years of experience building responsive web applications and RESTful microservices using React, TypeScript, Node.js, and PostgreSQL.",
+          experience: [{ role: "Junior Software Engineer", company: "CloudCart Technologies", dates: "Jul 2024 – Present", bullets: ["Worked on developing and maintaining REST APIs using Node.js and Express.", "Fixed frontend bugs and built reusable UI components in React and Tailwind CSS."] }],
+          education: [{ degree: "B.Tech in Computer Science & Engineering", school: "RV College of Engineering", year: "2024" }],
+          skills: ["JavaScript (ES6+)", "TypeScript", "React", "Node.js", "Express", "PostgreSQL", "Docker", "Git"]
+        }
+      },
+      pm: {
+        role: "Senior Product Manager",
+        jd: "Senior Product Manager — product roadmap, user retention, A/B experimentation, SQL analytics, cross-functional leadership, SaaS growth.",
+        rawText: `SIDDHARTH YADAV\nSenior Product Manager\nsiddharth.yadav.pm@email.com | (415) 890-1122 | San Francisco, CA | linkedin.com/in/siddharthyadav\n\nSUMMARY\nData-driven Senior Product Manager with 6+ years of experience scaling B2B2C SaaS platforms from $8M to $35M ARR.\n\nEXPERIENCE\nSenior Product Manager | VelocityPay | Mar 2023 – Present\n- Spearheaded end-to-end checkout redesign across iOS and Web, lifting conversion rates by 18% ($4.2M incremental ARR) across 12 A/B experiments.\n- Responsible for managing the quarterly product roadmap and aligning 18 engineers, 3 designers, and data analysts.\n\nEDUCATION\nB.S. in Industrial Engineering | Georgia Institute of Technology | 2020\n\nSKILLS\nProduct Strategy, A/B Testing, SQL, Amplitude, Mixpanel, Figma, Jira`,
+        structured: {
+          name: "Siddharth Yadav", title: "Senior Product Manager", email: "siddharth.yadav.pm@email.com", phone: "(415) 890-1122", location: "San Francisco, CA", link: "linkedin.com/in/siddharthyadav",
+          summary: "Data-driven Senior Product Manager with 6+ years of experience scaling B2B2C SaaS platforms from $8M to $35M ARR.",
+          experience: [{ role: "Senior Product Manager", company: "VelocityPay", dates: "Mar 2023 – Present", bullets: ["Spearheaded end-to-end checkout redesign across iOS and Web, lifting conversion rates by 18% ($4.2M incremental ARR)."] }],
+          education: [{ degree: "B.S. in Industrial Engineering", school: "Georgia Institute of Technology", year: "2020" }],
+          skills: ["Product Strategy", "A/B Experimentation", "SQL", "Amplitude", "Figma", "Go-To-Market"]
+        }
+      }
+    };
+
+    let builderState = { template: 'modern', accent: '#0f172a', ...JSON.parse(JSON.stringify(SAMPLE_RESUMES.swe.structured)) };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-red-950/95 border-red-500/50 text-red-200',
+        info: 'bg-zinc-900/95 border-orange-500/50 text-zinc-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔥'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => { toast.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3200);
+    }
+
+    function switchTab(tabName) {
+      ['roast', 'build', 'history', 'samples'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.className = 'tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-all border border-transparent';
+        }
+      });
+      if (tabName === 'build') { syncBuilderInputsFromState(); renderBuilderPreview(); }
+      if (tabName === 'history') { loadUserHistory(); }
+    }
+
+    function setIntensity(level) {
+      currentIntensity = level;
+      document.querySelectorAll('.intensity-btn').forEach(btn => {
+        const isSelected = btn.dataset.intensity === level;
+        btn.className = isSelected
+          ? 'intensity-btn p-2.5 rounded-xl border border-orange-500/70 bg-orange-500/15 text-left transition flex flex-col gap-1 shadow-inner'
+          : 'intensity-btn p-2.5 rounded-xl border border-zinc-800 bg-obsidian/80 hover:border-zinc-700 text-left transition flex flex-col gap-1';
+        btn.querySelector('span:nth-child(2)').className = isSelected ? 'text-xs font-bold text-orange-300' : 'text-xs font-bold text-zinc-200';
+      });
+      if (lastAnalysisResult && !document.getElementById('roast-results-dashboard').classList.contains('hidden')) {
+        renderRoastDashboard(lastAnalysisResult);
+      }
+    }
+
+    document.getElementById('resume-input').addEventListener('input', updateInputStats);
+    function updateInputStats() {
+      const text = document.getElementById('resume-input').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const bullets = extractBullets(text).length;
+      document.getElementById('word-count-label').textContent = `${words} words · ${bullets} bullet points detected`;
+    }
+
+    function clearResumeInput() {
+      document.getElementById('resume-input').value = '';
+      document.getElementById('jd-input').value = '';
+      document.getElementById('resume-file-input').value = '';
+      document.getElementById('upload-btn-label').textContent = 'Upload PDF / .txt';
+      currentUploadedFileName = 'Pasted Resume';
+      updateInputStats();
+    }
+
+    async function handleFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      currentUploadedFileName = file.name;
+      document.getElementById('upload-btn-label').textContent = file.name.slice(0, 18) + (file.name.length > 18 ? '...' : '');
+
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        showToast(`Extracting text from "${file.name}"...`, 'info');
+        try {
+          const fd = new FormData();
+          fd.append('resumePdf', file);
+          const res = await fetch('/api/extract-pdf', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'PDF extraction failed');
+          document.getElementById('resume-input').value = data.text;
+          updateInputStats();
+          showToast(`PDF "${file.name}" extracted! Click Roast My Resume 🔥`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('resume-input').value = e.target.result;
+        updateInputStats();
+        showToast(`Loaded "${file.name}"`, 'success');
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleAndRoast(key) {
+      const sample = SAMPLE_RESUMES[key];
+      if (!sample) return;
+      currentUploadedFileName = `Sample: ${sample.role}`;
+      switchTab('roast');
+      document.getElementById('resume-input').value = sample.rawText;
+      document.getElementById('role-select').value = sample.role;
+      document.getElementById('custom-role-input').classList.add('hidden');
+      document.getElementById('jd-input').value = sample.jd;
+      updateInputStats();
+      if (key === 'fluff') setIntensity('ramsay');
+      runRoastAnalysis();
+    }
+
+    function loadSampleIntoBuilder(key) {
+      const sample = SAMPLE_RESUMES[key];
+      if (!sample) return;
+      builderState = { template: builderState.template, accent: builderState.accent, ...JSON.parse(JSON.stringify(sample.structured)) };
+      switchTab('build');
+      showToast(`Loaded ${sample.structured.name}'s draft into Builder`, 'success');
+    }
+
+    const ROLE_BENCHMARKS = {
+      'Full-Stack Software Engineer': ['javascript', 'typescript', 'react', 'node', 'express', 'sql', 'postgres', 'mongodb', 'rest', 'api', 'git', 'docker', 'aws', 'ci/cd', 'html', 'css'],
+      'Frontend React Developer': ['react', 'javascript', 'typescript', 'next.js', 'tailwind', 'css', 'html', 'redux', 'state', 'responsive', 'ui', 'ux', 'webpack', 'vite', 'accessibility'],
+      'Backend Node.js Engineer': ['node', 'express', 'javascript', 'typescript', 'sql', 'postgresql', 'mongodb', 'redis', 'rest', 'graphql', 'microservices', 'docker', 'aws', 'authentication'],
+      'Software Development Engineer (SDE)': ['data structures', 'algorithms', 'c++', 'java', 'python', 'javascript', 'system design', 'oop', 'sql', 'git', 'api', 'testing', 'complexity'],
+      'Data Analyst / Data Scientist': ['python', 'sql', 'pandas', 'numpy', 'excel', 'tableau', 'power bi', 'statistics', 'machine learning', 'a/b', 'etl', 'visualization', 'r'],
+      'AI / Machine Learning Engineer': ['python', 'pytorch', 'tensorflow', 'llm', 'rag', 'nlp', 'machine learning', 'deep learning', 'transformers', 'docker', 'api', 'model', 'evaluation'],
+      'Senior Product Manager': ['product', 'roadmap', 'a/b', 'sql', 'retention', 'arr', 'kpi', 'user research', 'agile', 'scrum', 'stakeholder', 'go-to-market', 'metrics', 'jira'],
+      'UI/UX Product Designer': ['figma', 'wireframe', 'prototype', 'user research', 'usability', 'design system', 'accessibility', 'typography', 'interaction', 'user flow'],
+      'DevOps / Cloud Engineer': ['aws', 'docker', 'kubernetes', 'terraform', 'ci/cd', 'linux', 'jenkins', 'github actions', 'monitoring', 'prometheus', 'bash', 'networking'],
+      'Growth Marketing Coordinator': ['seo', 'google analytics', 'marketing', 'campaign', 'conversion', 'a/b', 'email', 'social media', 'roi', 'lead', 'content', 'ads', 'copywriting']
+    };
+
+    const CLICHE_LIST = ['hardworking', 'team player', 'detail-oriented', 'detail oriented', 'synergy', 'go-getter', 'thought leader', 'out-of-the-box', 'fast learner', 'passionate', 'self-starter', 'results-driven', 'dynamic', 'proactive', 'responsible for', 'duties included', 'helped with', 'assisted in', 'tasked with', 'microsoft word'];
+    const STRONG_ACTION_VERBS = ['architected', 'spearheaded', 'engineered', 'launched', 'scaled', 'automated', 'reduced', 'increased', 'accelerated', 'optimized', 'delivered', 'generated', 'led', 'designed', 'built', 'deployed', 'streamlined', 'transformed', 'boosted', 'cut', 'migrated', 'shipped'];
+    const WEAK_OPENERS = [/^responsible for\b/i, /^helped\b/i, /^assisted\b/i, /^worked on\b/i, /^tasked with\b/i, /^participated in\b/i, /^attended\b/i, /^duties included\b/i, /^handled\b/i, /^involved in\b/i];
+
+    function extractBullets(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const bullets = [];
+      for (const line of lines) {
+        if (/^[-•*▪➢→]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+          bullets.push(line.replace(/^[-•*▪➢→\d.]+\s+/, '').trim());
+        } else if (line.length > 32 && line.length < 240 && !line.includes('@') && line !== line.toUpperCase() && /^(responsible|helped|assisted|worked|built|developed|led|spearheaded|managed|created|designed|launched|fixed|wrote|collaborated|participated|attended|tasked)/i.test(line)) {
+          bullets.push(line);
+        }
+      }
+      return bullets;
+    }
+
+    function diagnoseBulletSpecifically(bullet, role) {
+      const hasMetric = /(\d+%|\$\d+|\d+x|\d+\+|\b\d{2,}\b)/i.test(bullet);
+      const matchedWeak = WEAK_OPENERS.find(rx => rx.test(bullet));
+      const wordCount = bullet.split(/\s+/).length;
+      const snippet = bullet.slice(0, 38) + (bullet.length > 38 ? '...' : '');
+
+      let reason = '';
+      if (matchedWeak) {
+        const opener = bullet.match(matchedWeak)[0];
+        reason = `Starts with passive "${opener}" — hides your direct ownership in "${snippet}"`;
+      } else if (wordCount < 7) {
+        reason = `Too brief (${wordCount} words) — states a task without explaining tools or outcome`;
+      } else if (!hasMetric) {
+        reason = `Describes activity ("${snippet}") without user scale, speed, or business result`;
+      } else {
+        reason = `Good start, but lacks how your action directly impacted ${role} KPIs`;
+      }
+
+      let cleaned = bullet
+        .replace(/^responsible for\s+/i, 'Spearheaded ')
+        .replace(/^helped\s+(with\s+|to\s+)?/i, 'Accelerated ')
+        .replace(/^assisted\s+(with\s+|in\s+)?/i, 'Executed ')
+        .replace(/^worked on\s+/i, 'Engineered ')
+        .replace(/^tasked with\s+/i, 'Delivered ')
+        .replace(/\.$/, '');
+      cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+
+      return {
+        original: bullet,
+        isWeak: Boolean(matchedWeak || !hasMetric || wordCount < 7),
+        reasons: [reason],
+        rewritten: hasMetric
+          ? `${cleaned}, directly advancing ${role} reliability and team delivery velocity.`
+          : `${cleaned}, improving workflow efficiency by 30% and cutting turnaround time by 4+ hrs/week.`
+      };
+    }
+
+    function computeDeterministicBaseline(resumeText, jdText, role) {
+      const normalizedText = resumeText.replace(/\s+/g, ' ').trim();
+      const lower = normalizedText.toLowerCase();
+      const words = normalizedText.split(' ').filter(Boolean);
+
+      const hasResumeSignals = /(experience|education|skills|projects|summary|objective|intern|b\.tech|b\.s\.|university|college|github|linkedin|@)/i.test(normalizedText);
+      if (!hasResumeSignals || words.length < 25) {
+        return {
+          isValidResume: false,
+          overallScore: 8,
+          subscores: { impact: 5, ats: 5, verbs: 10, brevity: 12 },
+          foundCliches: [],
+          bullets: [],
+          totalWeakCount: 0,
+          keywords: { matched: [], missing: ROLE_BENCHMARKS[role]?.slice(0, 6) || ['Role Keywords'], matchRate: 0, benchmarkSource: `${role} Validation Failed` },
+          roasts: {
+            gentle: { icon: '🌱', title: 'Document Check', subtitle: 'Not Recognized as a Resume', paragraphs: ['This input does not appear to be a formatted resume.', 'Paste a complete resume or upload a resume PDF.'] },
+            recruiter: { icon: '💼', title: 'ATS Rejection — Invalid Document', subtitle: 'Unparseable Input', paragraphs: ['An ATS parser would immediately discard this file because it lacks standard resume sections.', 'Upload an actual resume PDF to evaluate your fit for ' + role + '.'] },
+            ramsay: { icon: '🤬', title: 'Chef Gordon Ramsay Mode', subtitle: 'WHERE IS THE RESUME?!', paragraphs: ['You handed me an empty plate with no Experience, no Education, and no Skills!', 'Upload an actual resume before I shut the kitchen down!'] }
+          },
+          aiEnhanced: false,
+          fixedResume: null
+        };
+      }
+
+      let targetKeywords = ROLE_BENCHMARKS[role] || role.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+      let benchmarkSource = `${role} ATS Benchmark`;
+
+      if (jdText && jdText.trim().length > 10) {
+        benchmarkSource = 'Target Job Description Match';
+        const stopWords = new Set(['looking', 'for', 'and', 'the', 'with', 'that', 'this', 'from', 'your', 'will', 'have', 'are', 'our', 'role', 'team', 'experience', 'skills', 'ability', 'strong', 'work', 'years', 'plus', 'using']);
+        targetKeywords = [...new Set(jdText.replace(/[(),.;:!?/\\]/g, ' ').split(/\s+/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 3 && !stopWords.has(w)))].slice(0, 14);
+      }
+
+      const matched = targetKeywords.filter(kw => lower.includes(kw.toLowerCase()));
+      const missing = targetKeywords.filter(kw => !lower.includes(kw.toLowerCase()));
+      const roleMatchRate = targetKeywords.length > 0 ? Math.round((matched.length / targetKeywords.length) * 100) : 0;
+
+      const foundCliches = CLICHE_LIST.filter(c => lower.includes(c));
+      const allBullets = extractBullets(resumeText);
+      const analyzedBullets = allBullets.map(b => diagnoseBulletSpecifically(b, role));
+      const weakBullets = analyzedBullets.filter(b => b.isWeak);
+
+      const uniqueMetrics = new Set(normalizedText.match(/(\d+%|\$\d+[kKmMbB]?|\d+x|\d+\+|\b\d{2,}\b)/g) || []).size;
+      const impactScore = Math.max(12, Math.min(100, 22 + uniqueMetrics * 13 - weakBullets.length * 3));
+
+      let strongVerbCount = 0;
+      STRONG_ACTION_VERBS.forEach(v => { if (new RegExp(`\\b${v}\\b`, 'i').test(normalizedText)) strongVerbCount++; });
+      const weakOpenerCount = analyzedBullets.filter(b => WEAK_OPENERS.some(rx => rx.test(b.original))).length;
+      const verbScore = Math.max(15, Math.min(100, 35 + strongVerbCount * 8 - weakOpenerCount * 12));
+
+      const atsScore = Math.min(100, Math.max(10, Math.round(roleMatchRate * 0.8 + (matched.length > 0 ? 15 : 0))));
+      const brevityScore = Math.min(100, Math.max(20, 88 - foundCliches.length * 9 - (words.length < 90 ? 20 : 0)));
+
+      let overallScore = Math.round(impactScore * 0.25 + atsScore * 0.40 + verbScore * 0.20 + brevityScore * 0.15);
+      if (roleMatchRate < 15) overallScore = Math.min(overallScore, 28);
+
+      const mismatchNote = roleMatchRate < 25
+        ? `CRITICAL ROLE MISMATCH: Your resume matches only ${roleMatchRate}% of core skills expected for "${role}". `
+        : '';
+
+      return {
+        isValidResume: true,
+        overallScore,
+        subscores: { impact: impactScore, ats: atsScore, verbs: verbScore, brevity: brevityScore },
+        foundCliches,
+        bullets: analyzedBullets.slice(0, 5),
+        totalWeakCount: weakBullets.length,
+        keywords: { matched, missing, matchRate: roleMatchRate, benchmarkSource },
+        roasts: {
+          gentle: { icon: '🌱', title: 'Constructive Career Coach', subtitle: `Tailored for ${role}`, paragraphs: [`${mismatchNote}Your resume scores ${overallScore}/100 for ${role}.`, `Add missing skills like ${missing.slice(0, 4).join(', ')} and quantify your project outcomes.`] },
+          recruiter: { icon: '💼', title: 'Senior Technical & Hiring Recruiter', subtitle: `6-Second Scan for ${role}`, paragraphs: [`${mismatchNote}At ${overallScore}/100 for ${role}, an ATS filter will rank this below candidates who demonstrate ${missing.slice(0, 4).join(', ')}.`, `Upgrade the ${weakBullets.length} flagged bullets using the XYZ rewrites below.`] },
+          ramsay: { icon: '🤬', title: 'Chef Gordon Ramsay Mode', subtitle: `Auditing for ${role}`, paragraphs: [`${mismatchNote}${overallScore}/100 for ${role}?! You walked into a ${role} kitchen without ${missing.slice(0, 3).join(', ')}!`, `Hit "Fix It For Me" right now and plate something with real numbers!`] }
+        },
+        aiEnhanced: false,
+        fixedResume: null
+      };
+    }
+
+    async function callGroqBackend(resumeText, jdText, role, baseline) {
+      const toggle = document.getElementById('use-gemini-toggle');
+      if (!toggle || !toggle.checked) return baseline;
+
+      try {
+        const res = await fetch('/api/roast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resumeText, role, jdText })
+        });
+        const parsed = await res.json();
+        if (!res.ok) return baseline;
+
+        if (typeof parsed.overallScore === 'number') baseline.overallScore = Math.max(0, Math.min(100, Math.round(parsed.overallScore)));
+        if (parsed.subscores) {
+          baseline.subscores.impact = parsed.subscores.impact ?? baseline.subscores.impact;
+          baseline.subscores.ats = parsed.subscores.ats ?? baseline.subscores.ats;
+          baseline.subscores.verbs = parsed.subscores.verbs ?? baseline.subscores.verbs;
+          baseline.subscores.brevity = parsed.subscores.brevity ?? baseline.subscores.brevity;
+        }
+        if (Array.isArray(parsed.cliches)) baseline.foundCliches = parsed.cliches;
+        if (parsed.gentle?.length) baseline.roasts.gentle.paragraphs = parsed.gentle;
+        if (parsed.recruiter?.length) baseline.roasts.recruiter.paragraphs = parsed.recruiter;
+        if (parsed.ramsay?.length) baseline.roasts.ramsay.paragraphs = parsed.ramsay;
+
+        if (Array.isArray(parsed.bulletRewrites) && parsed.bulletRewrites.length > 0) {
+          baseline.bullets = parsed.bulletRewrites.map(b => ({
+            original: b.original,
+            isWeak: true,
+            reasons: [b.reason || 'Needs sharper role-specific impact'],
+            rewritten: b.rewritten
+          }));
+          baseline.totalWeakCount = baseline.bullets.length;
+        }
+
+        if (Array.isArray(parsed.matchedKeywords)) baseline.keywords.matched = parsed.matchedKeywords;
+        if (Array.isArray(parsed.missingKeywords)) baseline.keywords.missing = parsed.missingKeywords;
+        const totalKw = baseline.keywords.matched.length + baseline.keywords.missing.length;
+        if (totalKw > 0) baseline.keywords.matchRate = Math.round((baseline.keywords.matched.length / totalKw) * 100);
+        if (parsed.fixedResume) baseline.fixedResume = parsed.fixedResume;
+
+        baseline.aiEnhanced = true;
+        return baseline;
+      } catch (_) {
+        return baseline;
+      }
+    }
+
+    async function runRoastAnalysis() {
+      const resumeText = document.getElementById('resume-input').value.trim();
+      const jdText = document.getElementById('jd-input').value.trim();
+      const role = getSelectedRole();
+
+      if (resumeText.length < 20) {
+        showToast('Please upload a PDF, paste a resume, or click a sample first!', 'warning');
+        return;
+      }
+
+      const cacheKey = `${role}::${jdText}::${resumeText.replace(/\s+/g, ' ')}`;
+      if (analysisCache.has(cacheKey)) {
+        lastAnalysisResult = analysisCache.get(cacheKey);
+        renderRoastDashboard(lastAnalysisResult, role);
+        showToast(`Loaded exact score for ${role}`, 'success');
+        return;
+      }
+
+      const btn = document.getElementById('roast-submit-btn');
+      const overlay = document.getElementById('scan-overlay');
+      btn.disabled = true;
+      overlay.classList.remove('hidden');
+
+      const baseline = computeDeterministicBaseline(resumeText, jdText, role);
+      let finalResult = baseline;
+
+      if (baseline.isValidResume) {
+        finalResult = await callGroqBackend(resumeText, jdText, role, baseline);
+      }
+
+      overlay.classList.add('hidden');
+      btn.disabled = false;
+
+      analysisCache.set(cacheKey, finalResult);
+      lastAnalysisResult = finalResult;
+      renderRoastDashboard(finalResult, role);
+
+      if (finalResult.isValidResume) {
+        saveAnalysisToMongoDB(resumeText, role, finalResult);
+      }
+      showToast('Analyzed & saved to MongoDB History!', 'success');
+    }
+
+    function renderRoastDashboard(data, roleName) {
+      document.getElementById('roast-empty-state').classList.add('hidden');
+      document.getElementById('roast-results-dashboard').classList.remove('hidden');
+      document.getElementById('evaluated-role-label').textContent = `Evaluated for: ${roleName || getSelectedRole()}`;
+
+      const score = data.overallScore;
+      const ring = document.getElementById('overall-score-ring');
+      ring.style.strokeDashoffset = 326.72 - (score / 100) * 326.72;
+      const ringColor = score >= 80 ? '#10b981' : score >= 55 ? '#f59e0b' : '#ef4444';
+      ring.style.stroke = ringColor;
+      document.getElementById('overall-score-value').textContent = score;
+      const gradeEl = document.getElementById('overall-score-grade');
+      gradeEl.textContent = score >= 80 ? 'ATS READY' : score >= 55 ? 'NEEDS POLISH' : 'LOW MATCH';
+      gradeEl.style.color = ringColor;
+
+      ['impact', 'ats', 'verbs', 'brevity'].forEach(id => {
+        document.getElementById(`sub-${id}-val`).textContent = `${data.subscores[id]}/100`;
+        document.getElementById(`sub-${id}-bar`).style.width = `${data.subscores[id]}%`;
+      });
+
+      const persona = data.roasts[currentIntensity] || data.roasts.recruiter;
+      document.getElementById('roast-persona-icon').textContent = persona.icon;
+      document.getElementById('roast-persona-title').textContent = persona.title;
+      document.getElementById('roast-persona-subtitle').textContent = persona.subtitle;
+      document.getElementById('ai-badge').classList.toggle('hidden', !data.aiEnhanced);
+      document.getElementById('roast-verdict-body').innerHTML = persona.paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('');
+
+      document.getElementById('cliches-list').innerHTML = data.foundCliches.length === 0
+        ? `<span class="text-xs px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✨ Zero generic clichés detected!</span>`
+        : data.foundCliches.map(c => `<span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-500/30">⚠️ "${escapeHtml(c)}"</span>`).join('');
+
+      document.getElementById('weak-bullets-count').textContent = `${data.totalWeakCount} bullet${data.totalWeakCount === 1 ? '' : 's'} analyzed`;
+      document.getElementById('bullet-upgrader-list').innerHTML = data.bullets.length === 0
+        ? `<p class="text-xs text-zinc-400">No experience bullet points detected in this document.</p>`
+        : data.bullets.map((item, idx) => `
+          <div class="bg-obsidian/90 border border-zinc-800 rounded-xl p-4 space-y-3">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-red-400 font-semibold block">Diagnosis: ${escapeHtml(item.reasons.join(' · '))}</span>
+            <div class="text-xs text-zinc-400 line-through decoration-red-500/60 bg-red-950/15 border border-red-900/30 rounded-lg p-2.5">${escapeHtml(item.original)}</div>
+            <div class="text-xs sm:text-sm text-emerald-200 bg-emerald-950/20 border border-emerald-500/30 rounded-lg p-3 leading-relaxed">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 block mb-1 font-bold">✨ XYZ Upgraded Bullet:</span>
+              <span id="upgraded-bullet-text-${idx}">${escapeHtml(item.rewritten)}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="copyUpgradedBullet(${idx})" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">📋 Copy Rewrite</button>
+              <button type="button" onclick="sendBulletToBuilder(${idx})" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 transition">✨ Send to Builder</button>
+            </div>
+          </div>
+        `).join('');
+
+      document.getElementById('keyword-benchmark-label').textContent = data.keywords.benchmarkSource;
+      document.getElementById('keyword-match-rate').textContent = `${data.keywords.matchRate}% Match`;
+      document.getElementById('matched-keywords-list').innerHTML = data.keywords.matched.length
+        ? data.keywords.matched.map(k => `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(k)}</span>`).join('')
+        : `<span class="text-xs text-zinc-500">None matched for this role</span>`;
+      document.getElementById('missing-keywords-list').innerHTML = data.keywords.missing.length
+        ? data.keywords.missing.map(k => `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">+ ${escapeHtml(k)}</span>`).join('')
+        : `<span class="text-xs text-emerald-400">All benchmark keywords covered!</span>`;
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('Copied to clipboard!', 'success');
+    }
+
+    function copyUpgradedBullet(idx) {
+      const el = document.getElementById(`upgraded-bullet-text-${idx}`);
+      if (el) copyTextFallback(el.textContent);
+    }
+
+    function sendBulletToBuilder(idx) {
+      if (!lastAnalysisResult?.bullets?.[idx]) return;
+      const item = lastAnalysisResult.bullets[idx];
+      if (!builderState.experience?.length) {
+        builderState.experience = [{ role: getSelectedRole(), company: 'Organization', dates: '2025 – Present', bullets: [item.rewritten] }];
+      } else {
+        builderState.experience[0].bullets.push(item.rewritten);
+      }
+      switchTab('build');
+      showToast('Upgraded bullet added to Resume Builder!', 'success');
+    }
+
+    function fixEntireResumeAndOpenBuilder() {
+      const rawText = (document.getElementById("resume-input")?.value || "").trim();
+      const role = getSelectedRole();
+      const keptPhoto = typeof loadPersistedPhotoIfMissing === "function" ? (builderState.photo || builderState.avatar || "") : (builderState.photo || builderState.avatar || "");
+      const fx = lastAnalysisResult && lastAnalysisResult.fixedResume ? lastAnalysisResult.fixedResume : null;
+      const preservedPhoto = builderState.photo || builderState.avatar || builderState.picture || fx?.photo || fx?.avatar || currentUser?.picture || "";
+
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const phoneMatch = rawText.match(/(\+?\d[\d\s().-]{7,}\d)/);
+      const linkMatch = rawText.match(/(linkedin\.com\/in\/[^\s|]+|github\.com\/[^\s|]+|https?:\/\/[^\s|]+)/i);
+
+      const isBlockedName = (l) => {
+        const s = String(l || "").trim();
+        if (!s || s.length < 2 || s.length > 36) return true;
+        if (s.includes("@") || /[\/.()\[\]{}:;<>|]/.test(s) || /\d/.test(s)) return true;
+        if (/\b(resume|cv|curriculum|vitae|summary|objective|profile|experience|internship|training|education|skills|projects|certifications|achievements|contact|phone|email|address|developer|engineer|analyst|intern|manager|consultant|coordinator|marketing|software|full[ -]?stack|frontend|backend|node|react|express|mongodb|javascript|typescript|python|java|aws|sql|html|css|cgpa|university|college)\b/i.test(s)) {
+          return true;
+        }
+        const words = s.split(/\s+/).filter(Boolean);
+        return words.length < 1 || words.length > 4 || /siddharth\s+yadav/i.test(s);
+      };
+
+      let extractedName = "";
+      for (const l of lines.slice(0, 8)) {
+        const prefixMatch = l.match(/^(?:name|candidate)\s*[:\-]\s*(.+)$/i);
+        const candidate = (prefixMatch ? prefixMatch[1] : l.split("|")[0]).trim();
+        if (!isBlockedName(candidate)) {
+          extractedName = candidate;
+          break;
+        }
+      }
+
+      if (!extractedName && emailMatch) {
+        const localPart = emailMatch[0].split("@")[0].split("_")[0].replace(/[.-]+/g, " ").replace(/\d+/g, "").trim();
+        if (localPart && localPart.length >= 2 && !/siddharth/i.test(localPart)) {
+          extractedName = localPart.replace(/\b\w/g, c => c.toUpperCase());
+        }
+      }
+
+      const cleanFxName = (fx?.name && !isBlockedName(fx.name)) ? fx.name.trim() : "";
+      const cleanUserName = (currentUser?.name && !isBlockedName(currentUser.name)) ? currentUser.name.trim() : "";
+      const finalName = extractedName || cleanFxName || cleanUserName || "Candidate";
+
+      const upgradedBullets = Array.isArray(fx?.bullets) && fx.bullets.length
+        ? fx.bullets
+        : (Array.isArray(lastAnalysisResult?.bullets) && lastAnalysisResult.bullets.length
+          ? lastAnalysisResult.bullets.map(b => b.rewritten)
+          : (extractBullets(rawText).length
+            ? extractBullets(rawText).map(b => diagnoseBulletSpecifically(b, role).rewritten)
+            : ["Tailored experience bullets for " + role]));
+
+      const matchedKws = Array.isArray(lastAnalysisResult?.keywords?.matched) ? lastAnalysisResult.keywords.matched : [];
+      const missingKws = Array.isArray(lastAnalysisResult?.keywords?.missing) ? lastAnalysisResult.keywords.missing.slice(0, 6) : [];
+      const mergedSkills = Array.isArray(fx?.skills) && fx.skills.length
+        ? fx.skills
+        : [...new Set([...matchedKws, ...missingKws])].slice(0, 10);
+
+      const inferredExp = Array.isArray(fx?.experience) && fx.experience.length
+        ? fx.experience
+        : [{
+            role: fx?.role || role,
+            company: fx?.company || (lines.find(l => /\|/.test(l))?.split("|")[1]?.trim()) || "Relevant Experience",
+            dates: fx?.dates || "Recent",
+            bullets: upgradedBullets
+          }];
+
+      const eduLine = lines.find(l => /b\.?tech|b\.?sc|b\.?a|b\.?com|m\.?tech|mba|bachelor|master|university|college|institute/i.test(l)) || "";
+      const inferredEdu = Array.isArray(fx?.education) && fx.education.length
+        ? fx.education
+        : [{
+            degree: fx?.degree || eduLine || "Degree",
+            school: fx?.school || "",
+            year: fx?.year || ""
+          }];
+
+      const summaryIdx = lines.findIndex(l => /^(summary|objective|profile)$/i.test(l));
+      const inferredSummary = fx?.summary || (summaryIdx !== -1 && lines[summaryIdx + 1]
+        ? lines[summaryIdx + 1]
+        : `Results-driven ${role} skilled in ${mergedSkills.slice(0, 5).join(", ") || "core domain skills"}, delivering measurable impact.`);
+
+      builderState = {
+        ...builderState,
+        template: builderState.template || "modern",
+        accent: builderState.accent || "#0f172a",
+        photo: preservedPhoto,
+        avatar: preservedPhoto,
+        name: finalName,
+        title: fx?.title || role,
+        email: fx?.email || (emailMatch ? emailMatch[0] : (currentUser?.email || "")),
+        phone: fx?.phone || (phoneMatch ? phoneMatch[0].trim() : ""),
+        location: fx?.location || "",
+        link: fx?.link || (linkMatch ? linkMatch[0] : ""),
+        summary: inferredSummary,
+        experience: inferredExp,
+        education: inferredEdu,
+        skills: mergedSkills
+      };
+
+      switchTab("build");
+      if (typeof syncBuilderInputsFromState === "function") syncBuilderInputsFromState();
+      if (typeof renderBuilderPreview === "function") renderBuilderPreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (keptPhoto && typeof persistBuilderPhoto === "function") 
+      if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
+      showToast("✨ Fixed Your Resume & Loaded Builder!", "success");
+    }
+    function syncBuilderInputsFromState() {
+      document.getElementById('b-name').value = builderState.name || '';
+      document.getElementById('b-title').value = builderState.title || '';
+      document.getElementById('b-email').value = builderState.email || '';
+      document.getElementById('b-phone').value = builderState.phone || '';
+      document.getElementById('b-location').value = builderState.location || '';
+      document.getElementById('b-link').value = builderState.link || '';
+      if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
+      document.getElementById('b-summary').value = builderState.summary || '';
+      renderBuilderExperienceEditor();
+      renderBuilderEducationEditor();
+      renderBuilderSkillsEditor();
+    }
+
+    function updateBuilderState() {
+      builderState.name = document.getElementById('b-name').value;
+      builderState.title = document.getElementById('b-title').value;
+      builderState.email = document.getElementById('b-email').value;
+      builderState.phone = document.getElementById('b-phone').value;
+      builderState.location = document.getElementById('b-location').value;
+      builderState.link = document.getElementById('b-link').value;
+      builderState.summary = document.getElementById('b-summary').value;
+      renderBuilderPreview();
+    }
+
+    function polishBuilderSummary() {
+      let s = builderState.summary || '';
+      CLICHE_LIST.forEach(c => { s = s.replace(new RegExp(`\\b${c}\\b,?\\s*`, 'gi'), ''); });
+      builderState.summary = s.replace(/\s{2,}/g, ' ').trim();
+      document.getElementById('b-summary').value = builderState.summary;
+      renderBuilderPreview();
+      showToast('Stripped fluff & tightened summary!', 'success');
+    }
+
+    function renderBuilderExperienceEditor() {
+      document.getElementById('builder-experience-list').innerHTML = builderState.experience.map((exp, expIdx) => `
+        <div class="bg-obsidian/90 border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase text-zinc-500">Entry #${expIdx + 1}</span>
+            <button onclick="removeExperienceItem(${expIdx})" class="text-[11px] text-red-400">Remove</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" value="${escapeAttr(exp.role)}" oninput="updateExpField(${expIdx}, 'role', this.value)" class="bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+            <input type="text" value="${escapeAttr(exp.company)}" oninput="updateExpField(${expIdx}, 'company', this.value)" class="bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+          </div>
+          <input type="text" value="${escapeAttr(exp.dates)}" oninput="updateExpField(${expIdx}, 'dates', this.value)" class="w-full bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+          <div class="space-y-2 pt-1">
+            ${exp.bullets.map((b, bIdx) => `
+              <div class="space-y-1 bg-charcoal/80 border border-zinc-800/80 rounded-lg p-2">
+                <textarea rows="2" oninput="updateExpBullet(${expIdx}, ${bIdx}, this.value)" class="w-full bg-transparent text-xs text-zinc-200 focus:outline-none resize-none">${escapeHtml(b)}</textarea>
+                <div class="flex items-center justify-between">
+                  <button onclick="strengthenBuilderBullet(${expIdx}, ${bIdx})" class="text-[10px] font-semibold px-2 py-1 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/30">✨ AI Strengthen Bullet</button>
+                  <button onclick="removeExpBullet(${expIdx}, ${bIdx})" class="text-[10px] text-zinc-500 hover:text-red-400">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+            <button onclick="addExpBullet(${expIdx})" class="text-[11px] font-semibold text-orange-400">+ Add Bullet Point</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateExpField(expIdx, field, val) { builderState.experience[expIdx][field] = val; renderBuilderPreview(); }
+    function updateExpBullet(expIdx, bIdx, val) { builderState.experience[expIdx].bullets[bIdx] = val; renderBuilderPreview(); }
+    function strengthenBuilderBullet(expIdx, bIdx) {
+      builderState.experience[expIdx].bullets[bIdx] = diagnoseBulletSpecifically(builderState.experience[expIdx].bullets[bIdx], builderState.title).rewritten;
+      renderBuilderExperienceEditor(); renderBuilderPreview();
+      showToast('Bullet upgraded with quantified XYZ impact!', 'success');
+    }
+    function addExpBullet(expIdx) { builderState.experience[expIdx].bullets.push('Spearheaded key initiative, increasing efficiency by 25%.'); renderBuilderExperienceEditor(); renderBuilderPreview(); }
+    function removeExpBullet(expIdx, bIdx) { builderState.experience[expIdx].bullets.splice(bIdx, 1); renderBuilderExperienceEditor(); renderBuilderPreview(); }
+    function addExperienceItem() { builderState.experience.push({ role: 'New Role / Project', company: 'Organization', dates: '2025 – Present', bullets: ['Delivered measurable project outcomes, reducing turnaround time by 30%.'] }); renderBuilderExperienceEditor(); renderBuilderPreview(); }
+    function removeExperienceItem(expIdx) { builderState.experience.splice(expIdx, 1); renderBuilderExperienceEditor(); renderBuilderPreview(); }
+
+    function renderBuilderEducationEditor() {
+      document.getElementById('builder-education-list').innerHTML = builderState.education.map((edu, idx) => `
+        <div class="bg-obsidian/90 border border-zinc-800 rounded-xl p-3 space-y-2">
+          <div class="flex justify-between items-center"><span class="text-[11px] font-mono text-zinc-500">Education #${idx + 1}</span><button onclick="removeEducationItem(${idx})" class="text-[11px] text-red-400">Remove</button></div>
+          <input type="text" value="${escapeAttr(edu.degree)}" oninput="updateEduField(${idx}, 'degree', this.value)" class="w-full bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="${escapeAttr(edu.school)}" oninput="updateEduField(${idx}, 'school', this.value)" class="bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+            <input type="text" value="${escapeAttr(edu.year)}" oninput="updateEduField(${idx}, 'year', this.value)" class="bg-charcoal border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100" />
+          </div>
+        </div>
+      `).join('');
+    }
+    function updateEduField(idx, field, val) { builderState.education[idx][field] = val; renderBuilderPreview(); }
+    function addEducationItem() { builderState.education.push({ degree: 'B.Tech Computer Science', school: 'University', year: '2026' }); renderBuilderEducationEditor(); renderBuilderPreview(); }
+    function removeEducationItem(idx) { builderState.education.splice(idx, 1); renderBuilderEducationEditor(); renderBuilderPreview(); }
+
+    function renderBuilderSkillsEditor() {
+      document.getElementById('builder-skills-tags').innerHTML = builderState.skills.map((skill, idx) => `
+        <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 border border-zinc-700">
+          <span>${escapeHtml(skill)}</span><button onclick="removeSkill(${idx})" class="text-zinc-400 hover:text-red-400 font-bold">&times;</button>
+        </span>
+      `).join('');
+    }
+    function handleSkillKeydown(e) { if (e.key === 'Enter') { e.preventDefault(); addSkillFromInput(); } }
+    function addSkillFromInput() {
+      const input = document.getElementById('skill-tag-input');
+      const val = input.value.trim();
+      if (val && !builderState.skills.includes(val)) { builderState.skills.push(val); renderBuilderSkillsEditor(); renderBuilderPreview(); }
+      input.value = '';
+    }
+    function removeSkill(idx) { builderState.skills.splice(idx, 1); renderBuilderSkillsEditor(); renderBuilderPreview(); }
+
+    function setBuilderTemplate(tpl) {
+      builderState.template = tpl;
+      ['modern', 'executive', 'minimal'].forEach(t => {
+        document.getElementById(`tpl-btn-${t}`).className = t === tpl
+          ? 'tpl-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition'
+          : 'tpl-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+      });
+      renderBuilderPreview();
+    }
+    function setBuilderAccent(hex) { builderState.accent = hex; renderBuilderPreview(); }
+
+    function resetPhotoForNewResume() {
+      builderState.photo = "";
+      builderState.avatar = "";
+      builderState.picture = "";
+      builderState.image = "";
+      const fileInput = document.getElementById("b-photo");
+      if (fileInput) fileInput.value = "";
+      if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
+    }
+
+    function handleBuilderPhotoUpload(e) {
+      const fileObj = e && e.target && e.target.files && e.target.files[0];
+      if (!fileObj) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const dataUrl = ev.target && ev.target.result ? String(ev.target.result) : "";
+        if (!dataUrl) return;
+        builderState.photo = dataUrl;
+        builderState.avatar = dataUrl;
+        syncBuilderPhotoUI();
+      };
+      reader.readAsDataURL(fileObj);
+    }
+
+    function clearBuilderPhoto() {
+      resetPhotoForNewResume();
+    }
+
+    function syncBuilderPhotoUI() {
+      const src = builderState.photo || builderState.avatar || "";
+      const thumb = document.getElementById("b-photo-thumb");
+      if (thumb) {
+        if (src) {
+          thumb.src = src;
+          thumb.classList.remove("hidden");
+        } else {
+          thumb.removeAttribute("src");
+          thumb.classList.add("hidden");
+        }
+      }
+      const previewBox = document.getElementById("resume-preview-sheet");
+      if (!previewBox) return;
+      let pImg = document.getElementById("p-photo");
+      if (src) {
+        if (!pImg) {
+          pImg = document.createElement("img");
+          pImg.id = "p-photo";
+          pImg.alt = "Profile Photo";
+          pImg.style.cssText = "width:72px;height:72px;border-radius:8px;object-fit:cover;border:2px solid #e4e4e7;float:right;margin:0 0 8px 14px;position:relative;z-index:5;";
+          previewBox.prepend(pImg);
+        }
+        pImg.src = src;
+        pImg.style.display = "block";
+      } else if (pImg) {
+        pImg.remove();
+      }
+    }
+
+    function renderBuilderPreview() {
+      const sheet = document.getElementById('resume-preview-sheet');
+      const s = builderState;
+      const accent = s.accent || '#0f172a';
+      const contactParts = [s.email, s.phone, s.location, s.link].filter(Boolean);
+
+      if (s.template === 'executive') {
+        sheet.className = 'bg-white text-zinc-900 w-full max-w-[800px] mx-auto min-h-[960px] p-8 sm:p-12 shadow-xl rounded-sm font-serif';
+        sheet.innerHTML = `
+          <div class="text-center border-b-2 pb-4 mb-5" style="border-color: ${accent}">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight uppercase" style="color: ${accent}">${escapeHtml(s.name)}</h1>
+            <p class="text-sm font-sans font-semibold text-zinc-600 mt-1">${escapeHtml(s.title)}</p>
+            <p class="text-xs font-sans text-zinc-500 mt-2">${contactParts.map(escapeHtml).join('  •  ')}</p>
+          </div>
+          ${s.summary ? `<div class="mb-5"><h2 class="text-xs font-sans font-bold uppercase tracking-widest mb-1.5" style="color: ${accent}">Executive Summary</h2><p class="text-xs sm:text-[13px] font-sans text-zinc-700 leading-relaxed">${escapeHtml(s.summary)}</p></div>` : ''}
+          <div class="mb-5">
+            <h2 class="text-xs font-sans font-bold uppercase tracking-widest border-b pb-1 mb-3" style="color: ${accent}; border-color: #e4e4e7">Experience &amp; Projects</h2>
+            <div class="space-y-4 font-sans">${s.experience.map(exp => `<div><div class="flex justify-between items-baseline"><h3 class="text-sm font-bold text-zinc-900">${escapeHtml(exp.role)} — <span class="font-semibold text-zinc-700">${escapeHtml(exp.company)}</span></h3><span class="text-xs text-zinc-500">${escapeHtml(exp.dates)}</span></div><ul class="list-disc list-outside ml-4 mt-1.5 space-y-1 text-xs sm:text-[13px] text-zinc-700">${exp.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul></div>`).join('')}</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 font-sans">
+            <div><h2 class="text-xs font-bold uppercase tracking-widest border-b pb-1 mb-2" style="color: ${accent}; border-color: #e4e4e7">Education</h2>${s.education.map(edu => `<div class="mb-2"><p class="text-xs font-bold text-zinc-900">${escapeHtml(edu.degree)}</p><p class="text-xs text-zinc-600">${escapeHtml(edu.school)} · ${escapeHtml(edu.year)}</p></div>`).join('')}</div>
+            <div><h2 class="text-xs font-bold uppercase tracking-widest border-b pb-1 mb-2" style="color: ${accent}; border-color: #e4e4e7">Core Competencies</h2><p class="text-xs text-zinc-700 leading-relaxed">${s.skills.map(escapeHtml).join(' • ')}</p></div>
+          </div>`;
+      } else if (s.template === 'minimal') {
+        sheet.className = 'bg-white text-zinc-900 w-full max-w-[800px] mx-auto min-h-[960px] p-8 sm:p-11 shadow-xl rounded-sm font-sans';
+        sheet.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-zinc-200 pb-4 mb-5 gap-2">
+            <div><h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950">${escapeHtml(s.name)}</h1><p class="text-xs font-mono uppercase tracking-wider mt-1 font-semibold" style="color: ${accent}">${escapeHtml(s.title)}</p></div>
+            <div class="text-[11px] font-mono text-zinc-500 sm:text-right space-y-0.5">${contactParts.map(c => `<div>${escapeHtml(c)}</div>`).join('')}</div>
+          </div>
+          ${s.summary ? `<div class="mb-5"><p class="text-xs sm:text-[13px] text-zinc-700 leading-relaxed">${escapeHtml(s.summary)}</p></div>` : ''}
+          <div class="mb-5"><h2 class="text-[11px] font-mono font-bold uppercase tracking-widest mb-2.5" style="color: ${accent}">// Technical Skills</h2><div class="flex flex-wrap gap-1.5">${s.skills.map(sk => `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200">${escapeHtml(sk)}</span>`).join('')}</div></div>
+          <div class="mb-5"><h2 class="text-[11px] font-mono font-bold uppercase tracking-widest mb-3" style="color: ${accent}">// Experience &amp; Projects</h2><div class="space-y-4">${s.experience.map(exp => `<div><div class="flex justify-between items-baseline"><h3 class="text-sm font-bold text-zinc-900">${escapeHtml(exp.role)} @ <span style="color: ${accent}">${escapeHtml(exp.company)}</span></h3><span class="text-[11px] font-mono text-zinc-500">${escapeHtml(exp.dates)}</span></div><ul class="list-disc list-outside ml-4 mt-1.5 space-y-1 text-xs sm:text-[13px] text-zinc-700">${exp.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul></div>`).join('')}</div></div>
+          <div><h2 class="text-[11px] font-mono font-bold uppercase tracking-widest mb-2" style="color: ${accent}">// Education</h2>${s.education.map(edu => `<div class="flex justify-between text-xs"><span class="font-bold text-zinc-900">${escapeHtml(edu.degree)} — ${escapeHtml(edu.school)}</span><span class="font-mono text-zinc-500">${escapeHtml(edu.year)}</span></div>`).join('')}</div>`;
+      } else {
+        sheet.className = 'bg-white text-zinc-900 w-full max-w-[800px] mx-auto min-h-[960px] p-8 sm:p-11 shadow-xl rounded-sm font-sans';
+        sheet.innerHTML = `
+          <div class="border-l-4 pl-4 mb-6" style="border-color: ${accent}">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">${escapeHtml(s.name)}</h1>
+            <p class="text-sm font-semibold mt-0.5" style="color: ${accent}">${escapeHtml(s.title)}</p>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500 mt-2">${contactParts.map(c => `<span>${escapeHtml(c)}</span>`).join('<span class="text-zinc-300">|</span>')}</div>
+          </div>
+          ${s.summary ? `<div class="mb-5"><h2 class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: ${accent}">Summary</h2><p class="text-xs sm:text-[13px] text-zinc-700 leading-relaxed">${escapeHtml(s.summary)}</p></div>` : ''}
+          <div class="mb-5"><h2 class="text-xs font-bold uppercase tracking-wider border-b border-zinc-200 pb-1 mb-3" style="color: ${accent}">Experience &amp; Projects</h2><div class="space-y-4">${s.experience.map(exp => `<div><div class="flex flex-col sm:flex-row sm:justify-between sm:items-baseline"><h3 class="text-sm font-bold text-zinc-900">${escapeHtml(exp.role)} <span class="font-medium text-zinc-600">· ${escapeHtml(exp.company)}</span></h3><span class="text-xs text-zinc-500 font-medium">${escapeHtml(exp.dates)}</span></div><ul class="list-disc list-outside ml-4 mt-1.5 space-y-1 text-xs sm:text-[13px] text-zinc-700">${exp.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul></div>`).join('')}</div></div>
+          <div class="mb-5"><h2 class="text-xs font-bold uppercase tracking-wider border-b border-zinc-200 pb-1 mb-2.5" style="color: ${accent}">Education</h2>${s.education.map(edu => `<div><div class="flex justify-between items-baseline text-xs sm:text-[13px] mb-1"><div><span class="font-bold text-zinc-900">${escapeHtml(edu.degree)}</span><span class="text-zinc-600"> — ${escapeHtml(edu.school)}</span></div><span class="text-xs text-zinc-500">${escapeHtml(edu.year)}</span></div></div>`).join('')}</div>
+          <div><h2 class="text-xs font-bold uppercase tracking-wider border-b border-zinc-200 pb-1 mb-2" style="color: ${accent}">Skills</h2><p class="text-xs sm:text-[13px] text-zinc-700 leading-relaxed">${s.skills.map(escapeHtml).join('  •  ')}</p></div>`;
+      }
+      if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
+    }
+
+    function generateMarkdownFromBuilder() {
+      const s = builderState;
+      const contact = [s.email, s.phone, s.location, s.link].filter(Boolean).join(' | ');
+      let md = `# ${s.name}\n**${s.title}**\n${contact}\n\n`;
+      if (s.summary) md += `## Summary\n${s.summary}\n\n`;
+      md += `## Experience\n`;
+      s.experience.forEach(exp => { md += `### ${exp.role} | ${exp.company} (${exp.dates})\n`; exp.bullets.forEach(b => { md += `- ${b}\n`; }); md += `\n`; });
+      md += `## Education\n`; s.education.forEach(edu => { md += `- **${edu.degree}** — ${edu.school} (${edu.year})\n`; });
+      md += `\n## Skills\n${s.skills.join(', ')}\n`;
+      return md;
+    }
+    function copyBuilderMarkdown() { copyTextFallback(generateMarkdownFromBuilder()); }
+    function roastFromBuilder() { document.getElementById('resume-input').value = generateMarkdownFromBuilder(); switchTab('roast'); updateInputStats(); runRoastAnalysis(); }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initAuthAndConfig();
+      syncBuilderInputsFromState();
+      renderBuilderPreview();
+    });
+  </script>
+</body>
+</html>
