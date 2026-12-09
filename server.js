@@ -17,6 +17,29 @@ const googleClient = process.env.GOOGLE_CLIENT_ID && !process.env.GOOGLE_CLIENT_
   : null;
 
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  if (req.path.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const origin = req.get('origin');
+    if (origin) {
+      try {
+        if (new URL(origin).host !== req.get('host')) {
+          return res.status(403).json({ error: 'Cross-origin request blocked.' });
+        }
+      } catch (_) {
+        return res.status(403).json({ error: 'Invalid request origin.' });
+      }
+    }
+    if (req.get('sec-fetch-site') === 'cross-site') {
+      return res.status(403).json({ error: 'Cross-site request blocked.' });
+    }
+  }
+  next();
+});
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static('public'));
 
