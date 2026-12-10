@@ -776,7 +776,7 @@
     }
 
     async function saveAnalysisToMongoDB(rawText, targetRole, analysis) {
-      if (!currentUser?.email) return;
+      if (!currentUser?.email) return false;
       try {
         const res = await fetch('/api/resumes/save', {
           method: 'POST',
@@ -791,15 +791,17 @@
             analysisData: analysis
           })
         });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          showToast(data.error || 'Could not save this analysis.', 'error');
-          return;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.saved !== true) {
+          showToast(data.error || 'Analysis completed, but could not save it to history.', 'error');
+          return false;
         }
         await loadUserHistory();
+        return true;
       } catch (err) {
         console.error('Resume save request failed:', err);
-        showToast('Network error: analysis could not be saved to history.', 'error');
+        showToast('Analysis completed, but a network error prevented saving to history.', 'error');
+        return false;
       }
     }
 
@@ -1347,9 +1349,11 @@
       renderRoastDashboard(finalResult, role);
 
       if (finalResult.isValidResume) {
-        saveAnalysisToMongoDB(resumeText, role, finalResult);
+        const saved = await saveAnalysisToMongoDB(resumeText, role, finalResult);
+        if (saved) showToast('Analysis complete and saved to history!', 'success');
+      } else {
+        showToast('This document does not look like a resume. No history record was saved.', 'warning');
       }
-      showToast('Analyzed & saved to MongoDB History!', 'success');
     }
 
     function renderRoastDashboard(data, roleName) {
