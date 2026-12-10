@@ -65,11 +65,11 @@
       #resume-input { min-height: 220px; }
       #print-area-wrapper { overflow-x: auto; }
     }
-    @page { size: A4; margin: 0; }
+    @page { size: A4 portrait; margin: 0; }
     @media print {
       html, body {
         display: block !important;
-        width: 210mm !important;
+        width: 100% !important;
         min-width: 0 !important;
         min-height: 0 !important;
         margin: 0 !important;
@@ -78,71 +78,38 @@
         color: #000000 !important;
         overflow: visible !important;
       }
+      body { position: relative !important; }
       body * { visibility: hidden !important; }
       #app-workspace, #app-workspace main, #view-build, #print-area-wrapper, #resume-preview-sheet {
         visibility: visible !important;
       }
-      #app-workspace {
+      #app-workspace, #app-workspace main, #view-build, #view-build > .grid,
+      #print-area-wrapper, #print-area-wrapper > div {
         display: block !important;
-        flex: none !important;
-        width: 210mm !important;
+        width: 100% !important;
+        max-width: none !important;
         min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
-      }
-      #app-workspace main {
-        display: block !important;
-        width: 210mm !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      #view-build {
-        display: block !important;
-        width: 210mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      #view-build > .grid {
-        display: block !important;
-        width: 210mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      #view-build .no-print, .no-print { display: none !important; }
-      #print-area-wrapper {
-        display: block !important;
-        width: 210mm !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        border: 0 !important;
-        box-shadow: none !important;
-        background: #ffffff !important;
-      }
-      #print-area-wrapper > div {
-        display: block !important;
-        width: 210mm !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         background: #ffffff !important;
+        overflow: visible !important;
       }
+      #app-workspace { position: static !important; }
+      #view-build .no-print, .no-print { display: none !important; }
       #resume-preview-sheet {
         display: block !important;
+        position: relative !important;
         box-sizing: border-box !important;
-        width: 210mm !important;
+        width: 100% !important;
         max-width: none !important;
         min-width: 0 !important;
         min-height: 0 !important;
         height: auto !important;
         margin: 0 !important;
-        padding: 12mm 14mm !important;
+        padding: 8mm 9mm !important;
         overflow: visible !important;
         border: 0 !important;
         border-radius: 0 !important;
