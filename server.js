@@ -378,9 +378,38 @@ app.post('/api/resumes/save', requireSession, async (req, res) => {
     if (!body.analysisData || typeof body.analysisData !== 'object' || Array.isArray(body.analysisData)) {
       return res.status(400).json({ error: 'Valid analysis data is required.' });
     }
+    let analysisSize;
+    try {
+      analysisSize = Buffer.byteLength(JSON.stringify(body.analysisData), 'utf8');
+    } catch (_) {
+      return res.status(400).json({ error: 'Analysis data must be valid JSON.' });
+    }
+    if (analysisSize > 150 * 1024) {
+      return res.status(413).json({ error: 'Analysis data is too large to save.' });
+    }
     const score = Number(body.overallScore);
     if (!Number.isFinite(score) || score < 0 || score > 100) {
       return res.status(400).json({ error: 'Overall score must be between 0 and 100.' });
+    }
+    const subscoreKeys = ['impact', 'ats', 'verbs', 'brevity'];
+    const safeSubscores = {};
+    if (body.subscores !== undefined && (!body.subscores || typeof body.subscores !== 'object' || Array.isArray(body.subscores))) {
+      return res.status(400).json({ error: 'Subscores must be a valid object.' });
+    }
+    for (const key of subscoreKeys) {
+      if (body.subscores?.[key] !== undefined) {
+        const value = Number(body.subscores[key]);
+        if (!Number.isFinite(value) || value < 0 || value > 100) {
+          return res.status(400).json({ error: 'Each subscore must be between 0 and 100.' });
+        }
+        safeSubscores[key] = value;
+      }
+    }
+    if (body.analysisData.overallScore !== undefined) {
+      const analysisScore = Number(body.analysisData.overallScore);
+      if (!Number.isFinite(analysisScore) || analysisScore < 0 || analysisScore > 100) {
+        return res.status(400).json({ error: 'Analysis score must be between 0 and 100.' });
+      }
     }
     const doc = await ResumeRecord.create({
       userEmail: req.user.email,
@@ -389,7 +418,7 @@ app.post('/api/resumes/save', requireSession, async (req, res) => {
       fileName: typeof body.fileName === 'string' ? body.fileName.slice(0, 255) : 'Pasted Resume',
       targetRole: body.targetRole.trim(),
       overallScore: score,
-      subscores: body.subscores && typeof body.subscores === 'object' ? body.subscores : {},
+      subscores: safeSubscores,
       rawText: body.rawText,
       analysisData: body.analysisData
     });
