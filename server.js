@@ -40,6 +40,14 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.use('/api', (req, res, next) => {
+  // Resume text and account details must never be stored by browser or proxy caches.
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  next();
+});
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static('public'));
 
