@@ -965,7 +965,11 @@
         info: 'bg-zinc-900/95 border-orange-500/50 text-zinc-100'
       };
       toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔥'}</span><span>${message}</span>`;
+      const icon = document.createElement('span');
+      icon.textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔥';
+      const text = document.createElement('span');
+      text.textContent = String(message ?? '');
+      toast.append(icon, text);
       container.appendChild(toast);
       requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
       setTimeout(() => { toast.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3200);
