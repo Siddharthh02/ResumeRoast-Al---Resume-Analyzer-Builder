@@ -51,7 +51,14 @@
     .tab-btn { flex: 0 0 auto; white-space: nowrap; }
     #toast-container { max-width: calc(100vw - 2rem); }
     #toast-container > * { max-width: 100%; overflow-wrap: anywhere; }
+    #resume-preview-sheet { box-sizing: border-box; width: 100%; max-width: 800px; min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+    #resume-preview-sheet * { box-sizing: border-box; min-width: 0; }
+    #resume-preview-sheet img { max-width: 100%; }
     @media (max-width: 640px) {
+      #resume-preview-sheet { padding: 1.25rem !important; min-height: 0 !important; }
+      #resume-preview-sheet .flex.justify-between { flex-wrap: wrap; gap: .35rem; }
+      #resume-preview-sheet h1 { font-size: 1.45rem; line-height: 1.25; }
+      #resume-preview-sheet p, #resume-preview-sheet li, #resume-preview-sheet span { overflow-wrap: anywhere; }
       #toast-container { left: 1rem; right: 1rem; bottom: 1rem; }
       header nav { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
       header nav::-webkit-scrollbar { display: none; }
@@ -273,18 +280,33 @@
                 </div>
               </div>
 
-              <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center gap-2.5">
-                  <span class="text-sm">🧠</span>
-                  <div>
-                    <p class="text-xs font-semibold text-zinc-200">Deep AI Critique &amp; Auto-Save</p>
-                    <p class="text-[10px] text-zinc-500">Groq AI analysis + saves to MongoDB</p>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-sm">🧠</span>
+                    <div>
+                      <p class="text-xs font-semibold text-zinc-200">Deep AI Critique</p>
+                      <p class="text-[10px] text-zinc-500">Groq AI gives role-specific feedback</p>
+                    </div>
                   </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="use-ai-toggle" class="sr-only peer" checked>
+                    <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                  </label>
                 </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="use-gemini-toggle" class="sr-only peer" checked>
-                  <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
-                </label>
+                <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-sm">💾</span>
+                    <div>
+                      <p class="text-xs font-semibold text-zinc-200">Auto-Save to History</p>
+                      <p class="text-[10px] text-zinc-500">When OFF, analysis stays only on this screen</p>
+                    </div>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="auto-save-toggle" class="sr-only peer" checked>
+                    <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                  </label>
+                </div>
               </div>
 
               <button id="roast-submit-btn" onclick="runRoastAnalysis()"
@@ -1273,7 +1295,7 @@
     }
 
     async function callGroqBackend(resumeText, jdText, role, baseline) {
-      const toggle = document.getElementById('use-gemini-toggle');
+      const toggle = document.getElementById('use-ai-toggle');
       if (!toggle || !toggle.checked) return baseline;
 
       try {
@@ -1283,8 +1305,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ resumeText, role, jdText })
         });
-        const parsed = await res.json();
-        if (!res.ok) return baseline;
+        const parsed = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          baseline.aiError = parsed.error || 'AI critique could not be completed.';
+          return baseline;
+        }
 
         if (typeof parsed.overallScore === 'number') baseline.overallScore = Math.max(0, Math.min(100, Math.round(parsed.overallScore)));
         if (parsed.subscores) {
@@ -1316,7 +1341,8 @@
 
         baseline.aiEnhanced = true;
         return baseline;
-      } catch (_) {
+      } catch (err) {
+        baseline.aiError = err.message || 'AI critique is temporarily unavailable.';
         return baseline;
       }
     }
@@ -1331,14 +1357,6 @@
         return;
       }
 
-      const cacheKey = `${role}::${jdText}::${resumeText.replace(/\s+/g, ' ')}`;
-      if (analysisCache.has(cacheKey)) {
-        lastAnalysisResult = analysisCache.get(cacheKey);
-        renderRoastDashboard(lastAnalysisResult, role);
-        showToast(`Loaded exact score for ${role}`, 'success');
-        return;
-      }
-
       const btn = document.getElementById('roast-submit-btn');
       const overlay = document.getElementById('scan-overlay');
       btn.disabled = true;
@@ -1346,24 +1364,39 @@
 
       const baseline = computeDeterministicBaseline(resumeText, jdText, role);
       let finalResult = baseline;
+      const aiEnabled = document.getElementById('use-ai-toggle')?.checked === true;
+      const autoSaveEnabled = document.getElementById('auto-save-toggle')?.checked === true;
 
-      if (baseline.isValidResume) {
-        finalResult = await callGroqBackend(resumeText, jdText, role, baseline);
+      try {
+        if (baseline.isValidResume && aiEnabled) {
+          finalResult = await callGroqBackend(resumeText, jdText, role, baseline);
+        }
+      } finally {
+        overlay.classList.add('hidden');
+        btn.disabled = false;
       }
 
-      overlay.classList.add('hidden');
-      btn.disabled = false;
-
-      analysisCache.set(cacheKey, finalResult);
       lastAnalysisResult = finalResult;
       renderRoastDashboard(finalResult, role);
 
-      if (finalResult.isValidResume) {
-        const saved = await saveAnalysisToMongoDB(resumeText, role, finalResult);
-        if (saved) showToast('Analysis complete and saved to history!', 'success');
-      } else {
+      if (!finalResult.isValidResume) {
         showToast('This document does not look like a resume. No history record was saved.', 'warning');
+        return;
       }
+
+      if (aiEnabled && !finalResult.aiEnhanced) {
+        showToast(finalResult.aiError || 'Deep AI critique is unavailable. Showing the standard ATS analysis instead.', 'warning');
+      } else if (!aiEnabled) {
+        showToast('Deep AI is OFF. Showing the standard ATS analysis.', 'info');
+      }
+
+      if (!autoSaveEnabled) {
+        showToast('Auto-Save is OFF. This analysis was not added to History.', 'info');
+        return;
+      }
+
+      const saved = await saveAnalysisToMongoDB(resumeText, role, finalResult);
+      if (saved) showToast('Analysis complete and saved to history!', 'success');
     }
 
     function renderRoastDashboard(data, roleName) {
@@ -1453,9 +1486,9 @@
     function fixEntireResumeAndOpenBuilder() {
       const rawText = (document.getElementById("resume-input")?.value || "").trim();
       const role = getSelectedRole();
-      const keptPhoto = typeof loadPersistedPhotoIfMissing === "function" ? (builderState.photo || builderState.avatar || "") : (builderState.photo || builderState.avatar || "");
       const fx = lastAnalysisResult && lastAnalysisResult.fixedResume ? lastAnalysisResult.fixedResume : null;
-      const preservedPhoto = builderState.photo || builderState.avatar || builderState.picture || fx?.photo || fx?.avatar || currentUser?.picture || "";
+      // Only keep a photo explicitly selected in Resume Builder; never copy the Google account avatar.
+      const preservedPhoto = builderState.photo || builderState.avatar || "";
 
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
@@ -1553,7 +1586,6 @@
       if (typeof syncBuilderInputsFromState === "function") syncBuilderInputsFromState();
       if (typeof renderBuilderPreview === "function") renderBuilderPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (keptPhoto && typeof persistBuilderPhoto === "function") 
       if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
       showToast("✨ Fixed Your Resume & Loaded Builder!", "success");
     }
