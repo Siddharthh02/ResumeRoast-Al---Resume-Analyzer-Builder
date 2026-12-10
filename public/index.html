@@ -48,6 +48,16 @@
     }
     .ember-glow { animation: emberGlow 3s infinite; }
     .score-ring-circle { transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.5s ease; }
+    .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+    #toast-container { max-width: calc(100vw - 2rem); }
+    #toast-container > * { max-width: 100%; overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+      #toast-container { left: 1rem; right: 1rem; bottom: 1rem; }
+      header nav { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      header nav::-webkit-scrollbar { display: none; }
+      #resume-input { min-height: 220px; }
+      #print-area-wrapper { overflow-x: auto; }
+    }
     @media print {
       body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
       .no-print { display: none !important; }
