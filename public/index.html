@@ -65,11 +65,102 @@
       #resume-input { min-height: 220px; }
       #print-area-wrapper { overflow-x: auto; }
     }
+    @page { size: A4; margin: 0; }
     @media print {
-      body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
-      .no-print { display: none !important; }
-      #print-area-wrapper { display: block !important; position: static !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: #ffffff !important; }
-      #resume-preview-sheet { box-shadow: none !important; border: none !important; padding: 0.4in 0.5in !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+      html, body {
+        display: block !important;
+        width: 210mm !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        overflow: visible !important;
+      }
+      body * { visibility: hidden !important; }
+      #app-workspace, #app-workspace main, #view-build, #print-area-wrapper, #resume-preview-sheet {
+        visibility: visible !important;
+      }
+      #app-workspace {
+        display: block !important;
+        flex: none !important;
+        width: 210mm !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #app-workspace main {
+        display: block !important;
+        width: 210mm !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #view-build {
+        display: block !important;
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #view-build > .grid {
+        display: block !important;
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #view-build .no-print, .no-print { display: none !important; }
+      #print-area-wrapper {
+        display: block !important;
+        width: 210mm !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      #print-area-wrapper > div {
+        display: block !important;
+        width: 210mm !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
+      #resume-preview-sheet {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 210mm !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 12mm 14mm !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      #resume-preview-sheet * {
+        min-width: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #resume-preview-sheet h1, #resume-preview-sheet h2, #resume-preview-sheet h3 {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
     }
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%23ff5a1f%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23e11d48%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M33 13c1 7-3 11-7 15-3 3-5 7-5 11 0 7 5 12 12 12s12-5 12-12c0-5-3-9-6-13 0 4-2 6-4 7 1-5 1-13-2-20z%27 fill=%27%23fff%27/%3E%3C/svg%3E" />
