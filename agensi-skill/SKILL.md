@@ -2,7 +2,7 @@
 name: resume-ats-score-checker
 description: Reviews a resume against a target role or job description, gives an evidence-based ATS-readiness score, identifies gaps, and rewrites weak bullets without inventing experience.
 summary: Get a structured resume review, role-match assessment, ATS-readability check, and practical rewrites from your own AI agent.
-version: 1.0.0
+version: 1.0.1
 tags:
   - resumes
   - careers
@@ -50,14 +50,21 @@ Give an estimated readiness score from 0 to 100, not a claim about a real ATS ve
 - Skills, projects, and qualifications: 15 points
 - Clarity, grammar, and consistency: 10 points
 
-If no job description is supplied, mark role relevance as a general-role estimate and state that the score is less precise. Do not imply that all ATS products use this rubric.
+### Score integrity rules
+
+- Award points only for evidence visible in the supplied resume and job description. For every category, cite at least one concrete resume detail or explicitly say that evidence is missing.
+- Make each category score no higher than its stated maximum. Add the five category scores and verify that they equal the displayed total out of 100.
+- Do not use false precision. Whole-number scores are sufficient; explain that the score is an estimate based on this rubric.
+- If the resume or job description is incomplete, unreadable, or too sparse to assess a category, say so and lower confidence rather than silently assuming positive evidence.
+- If no job description is supplied, mark role relevance as a general-role estimate and state that the score is less precise. Do not imply that all ATS products use this rubric.
+- Do not present the score as an actual ATS vendor result, probability of getting hired, or guarantee of passing an ATS.
 
 ## Required output
 
 Use this order:
 
 1. **Overall readiness:** estimated score / 100 and a one-sentence explanation.
-2. **Score breakdown:** each category, points earned, and evidence.
+2. **Score breakdown:** each category, points earned, maximum points, and concrete evidence (or missing evidence).
 3. **What is working:** specific strengths grounded in the resume.
 4. **Priority issues:** the most important problems, ranked by impact.
 5. **Keyword and role match:** matched terms, relevant terms not evidenced, and possible gaps. Never recommend keyword stuffing.
