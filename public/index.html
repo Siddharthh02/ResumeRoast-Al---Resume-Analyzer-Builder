@@ -106,7 +106,7 @@
   <!-- MAIN APP WORKSPACE -->
   <div id="app-workspace" class="hidden flex-1 flex flex-col">
     <header class="no-print sticky top-0 z-40 border-b border-zinc-800/80 bg-obsidian/85 backdrop-blur-xl">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         <button type="button" onclick="resetEntireApp()" title="Reset & Refresh ResumeRoast AI"
           class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 via-red-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform">
@@ -127,9 +127,9 @@
           </div>
         </button>
 
-        <nav class="flex items-center bg-charcoal p-1 rounded-xl border border-zinc-800 w-full lg:w-auto justify-between lg:justify-start" role="tablist">
+        <nav class="flex items-center bg-charcoal p-1 rounded-xl border border-zinc-800 w-full lg:w-auto justify-start gap-1 overflow-x-auto" role="tablist">
           <button id="tab-btn-roast" onclick="switchTab('roast')" role="tab"
-            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm">
+            class="tab-btn flex-1 lg:flex-initial shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm">
             <span>🔥</span><span>Roast</span>
           </button>
           <button id="tab-btn-build" onclick="switchTab('build')" role="tab"
@@ -147,7 +147,7 @@
           </button>
         </nav>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 w-full justify-between lg:w-auto">
           <div class="flex items-center gap-2 bg-charcoal border border-zinc-800 rounded-xl px-2.5 py-1.5">
             <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full hidden object-cover" />
             <span id="user-fallback-icon" class="w-6 h-6 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold flex items-center justify-center">S</span>
