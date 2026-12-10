@@ -791,20 +791,40 @@
             analysisData: analysis
           })
         });
-        if (res.ok) await loadUserHistory();
-      } catch (_) {}
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          showToast(data.error || 'Could not save this analysis.', 'error');
+          return;
+        }
+        await loadUserHistory();
+      } catch (err) {
+        console.error('Resume save request failed:', err);
+        showToast('Network error: analysis could not be saved to history.', 'error');
+      }
     }
 
     async function loadUserHistory() {
       if (!currentUser?.email) return;
       try {
         const res = await fetch('/api/resumes', { credentials: 'same-origin', cache: 'no-store' });
-        const data = await res.json();
-        savedHistoryRecords = data.records || [];
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            showToast('Your session expired. Please sign in again.', 'error');
+            await logoutUser();
+            return;
+          }
+          throw new Error(data.error || 'Could not load resume history.');
+        }
+        savedHistoryRecords = Array.isArray(data.records) ? data.records : [];
         document.getElementById('history-count-badge').textContent = savedHistoryRecords.length;
         renderHistoryGrid();
+        if (data.dbConnected === false) {
+          showToast('History is temporarily unavailable because the database is disconnected.', 'info');
+        }
       } catch (err) {
         console.error('History fetch error:', err);
+        showToast(err.message || 'Could not load resume history. Please try again.', 'error');
       }
     }
 
@@ -873,14 +893,29 @@
     }
 
     async function deleteHistoryRecord(id) {
+      if (!/^[a-f\\d]{24}$/i.test(String(id))) {
+        showToast('Invalid resume record. Refresh history and try again.', 'error');
+        return;
+      }
       try {
-        const res = await fetch(`/api/resumes/${id}`, { method: 'DELETE', credentials: 'same-origin' });
-        if (res.ok) {
-          showToast('Deleted from MongoDB history', 'info');
-          loadUserHistory();
+        const res = await fetch(`/api/resumes/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            showToast('Your session expired. Please sign in again.', 'error');
+            await logoutUser();
+            return;
+          }
+          throw new Error(data.error || 'Could not delete this resume.');
         }
+        showToast('Deleted from resume history.', 'success');
+        await loadUserHistory();
       } catch (err) {
-        showToast('Failed to delete record', 'error');
+        console.error('Resume delete request failed:', err);
+        showToast(err.message || 'Network error: failed to delete record.', 'error');
       }
     }
 
