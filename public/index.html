@@ -48,11 +48,89 @@
     }
     .ember-glow { animation: emberGlow 3s infinite; }
     .score-ring-circle { transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.5s ease; }
+    .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+    #toast-container { max-width: calc(100vw - 2rem); }
+    #toast-container > * { max-width: 100%; overflow-wrap: anywhere; }
+    #resume-preview-sheet { box-sizing: border-box; width: 100%; max-width: 800px; min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+    #resume-preview-sheet * { box-sizing: border-box; min-width: 0; }
+    #resume-preview-sheet img { max-width: 100%; }
+    @media (max-width: 640px) {
+      #resume-preview-sheet { padding: 1.25rem !important; min-height: 0 !important; }
+      #resume-preview-sheet .flex.justify-between { flex-wrap: wrap; gap: .35rem; }
+      #resume-preview-sheet h1 { font-size: 1.45rem; line-height: 1.25; }
+      #resume-preview-sheet p, #resume-preview-sheet li, #resume-preview-sheet span { overflow-wrap: anywhere; }
+      #toast-container { left: 1rem; right: 1rem; bottom: 1rem; }
+      header nav { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      header nav::-webkit-scrollbar { display: none; }
+      #resume-input { min-height: 220px; }
+      #print-area-wrapper { overflow-x: auto; }
+    }
+    @page { size: A4 portrait; margin: 0; }
     @media print {
-      body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
-      .no-print { display: none !important; }
-      #print-area-wrapper { display: block !important; position: static !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; background: #ffffff !important; }
-      #resume-preview-sheet { box-shadow: none !important; border: none !important; padding: 0.4in 0.5in !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+      html, body {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        overflow: visible !important;
+      }
+      body { position: relative !important; }
+      body * { visibility: hidden !important; }
+      #app-workspace, #app-workspace main, #view-build, #print-area-wrapper, #resume-preview-sheet {
+        visibility: visible !important;
+      }
+      #app-workspace, #app-workspace main, #view-build, #view-build > .grid,
+      #print-area-wrapper, #print-area-wrapper > div {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      #app-workspace { position: static !important; }
+      #view-build .no-print, .no-print { display: none !important; }
+      #resume-preview-sheet {
+        display: block !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 8mm 9mm !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      #resume-preview-sheet, #resume-preview-sheet * {
+        visibility: visible !important;
+      }
+      #resume-preview-sheet * {
+        min-width: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #resume-preview-sheet h1, #resume-preview-sheet h2, #resume-preview-sheet h3 {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
     }
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%23ff5a1f%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23e11d48%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M33 13c1 7-3 11-7 15-3 3-5 7-5 11 0 7 5 12 12 12s12-5 12-12c0-5-3-9-6-13 0 4-2 6-4 7 1-5 1-13-2-20z%27 fill=%27%23fff%27/%3E%3C/svg%3E" />
@@ -83,17 +161,11 @@
       <div class="pt-2 flex flex-col items-center gap-3">
         <div id="google-signin-btn-container" class="min-h-[44px] flex items-center justify-center"></div>
         <p id="google-config-hint" class="hidden text-[11px] text-amber-400/90 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
-          Add <code class="font-mono">GOOGLE_CLIENT_ID</code> in <code class="font-mono">.env</code> to enable live Google Sign-In, or use Demo Sign-In below.
+          Add <code class="font-mono">GOOGLE_CLIENT_ID</code> and <code class="font-mono">SESSION_SECRET</code> to your server environment to enable secure Google Sign-In.
         </p>
 
-        <div class="w-full flex items-center gap-3 my-1">
-          <div class="h-px bg-zinc-800 flex-1"></div>
-          <span class="text-[11px] font-mono text-zinc-500 uppercase">or</span>
-          <div class="h-px bg-zinc-800 flex-1"></div>
-        </div>
-
-        <button type="button" onclick="loginAsDemoUser()"
-          class="w-full py-3 px-4 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 transition flex items-center justify-center gap-2 cursor-pointer">
+        <button id="demo-login-button" type="button" onclick="loginAsDemoUser()"
+          class="hidden w-full py-3 px-4 rounded-xl text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 transition flex items-center justify-center gap-2 cursor-pointer">
           <span>👤</span>
           <span>Continue as Siddharth Yadav (Demo Account)</span>
         </button>
@@ -112,7 +184,7 @@
   <!-- MAIN APP WORKSPACE -->
   <div id="app-workspace" class="hidden flex-1 flex flex-col">
     <header class="no-print sticky top-0 z-40 border-b border-zinc-800/80 bg-obsidian/85 backdrop-blur-xl">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         <button type="button" onclick="resetEntireApp()" title="Reset & Refresh ResumeRoast AI"
           class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 via-red-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0 group-hover:scale-105 transition-transform">
@@ -133,9 +205,9 @@
           </div>
         </button>
 
-        <nav class="flex items-center bg-charcoal p-1 rounded-xl border border-zinc-800 w-full lg:w-auto justify-between lg:justify-start" role="tablist">
+        <nav class="flex items-center bg-charcoal p-1 rounded-xl border border-zinc-800 w-full lg:w-auto justify-start gap-1 overflow-x-auto" role="tablist">
           <button id="tab-btn-roast" onclick="switchTab('roast')" role="tab"
-            class="tab-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm">
+            class="tab-btn flex-1 lg:flex-initial shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-300 border border-orange-500/40 shadow-sm">
             <span>🔥</span><span>Roast</span>
           </button>
           <button id="tab-btn-build" onclick="switchTab('build')" role="tab"
@@ -153,7 +225,7 @@
           </button>
         </nav>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 w-full justify-between lg:w-auto">
           <div class="flex items-center gap-2 bg-charcoal border border-zinc-800 rounded-xl px-2.5 py-1.5">
             <img id="user-avatar" src="" alt="" class="w-6 h-6 rounded-full hidden object-cover" />
             <span id="user-fallback-icon" class="w-6 h-6 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold flex items-center justify-center">S</span>
@@ -269,18 +341,33 @@
                 </div>
               </div>
 
-              <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center gap-2.5">
-                  <span class="text-sm">🧠</span>
-                  <div>
-                    <p class="text-xs font-semibold text-zinc-200">Deep AI Critique &amp; Auto-Save</p>
-                    <p class="text-[10px] text-zinc-500">Groq AI analysis + saves to MongoDB</p>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-sm">🧠</span>
+                    <div>
+                      <p class="text-xs font-semibold text-zinc-200">Deep AI Critique</p>
+                      <p class="text-[10px] text-zinc-500">Groq AI gives role-specific feedback</p>
+                    </div>
                   </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="use-ai-toggle" class="sr-only peer" checked>
+                    <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                  </label>
                 </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" id="use-gemini-toggle" class="sr-only peer" checked>
-                  <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
-                </label>
+                <div class="flex items-center justify-between bg-obsidian/90 border border-zinc-800/90 rounded-xl px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-sm">💾</span>
+                    <div>
+                      <p class="text-xs font-semibold text-zinc-200">Auto-Save to History</p>
+                      <p class="text-[10px] text-zinc-500">When OFF, analysis stays only on this screen</p>
+                    </div>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="auto-save-toggle" class="sr-only peer" checked>
+                    <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                  </label>
+                </div>
               </div>
 
               <button id="roast-submit-btn" onclick="runRoastAnalysis()"
@@ -672,7 +759,7 @@
 
     async function initAuthAndConfig() {
       try {
-        const res = await fetch('/api/auth/config');
+        const res = await fetch('/api/auth/config', { credentials: 'same-origin', cache: 'no-store' });
         const cfg = await res.json();
 
         const dbPill = document.getElementById('db-status-pill');
@@ -681,6 +768,9 @@
         } else {
           dbPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> MongoDB Offline (Check URI / IP Whitelist)`;
         }
+
+        const demoButton = document.getElementById('demo-login-button');
+        if (demoButton) demoButton.classList.toggle('hidden', cfg.demoLoginEnabled !== true);
 
         if (cfg.googleClientId && window.google?.accounts?.id) {
           window.google.accounts.id.initialize({
@@ -694,13 +784,14 @@
         } else {
           document.getElementById('google-config-hint').classList.remove('hidden');
         }
-      } catch (err) {
-        console.error('Config load error:', err);
-      }
 
-      const stored = localStorage.getItem('resumeroast_user');
-      if (stored) {
-        try { applyAuthenticatedUser(JSON.parse(stored)); } catch (_) {}
+        const sessionRes = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+        if (sessionRes.ok) {
+          const sessionData = await sessionRes.json();
+          if (sessionData.user) applyAuthenticatedUser(sessionData.user);
+        }
+      } catch (err) {
+        console.error('Authentication initialization failed:', err);
       }
     }
 
@@ -708,12 +799,12 @@
       try {
         const res = await fetch('/api/auth/google', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ credential: response.credential })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Google Sign-In failed');
-        localStorage.setItem('resumeroast_user', JSON.stringify(data.user));
         applyAuthenticatedUser(data.user);
         showToast(`Signed in as ${data.user.name}`, 'success');
       } catch (err) {
@@ -721,11 +812,21 @@
       }
     }
 
-    function loginAsDemoUser() {
-      const demoUser = { email: 'siddharth.yadav@resumeroast.ai', name: 'Siddharth Yadav', picture: '' };
-      localStorage.setItem('resumeroast_user', JSON.stringify(demoUser));
-      applyAuthenticatedUser(demoUser);
-      showToast('Signed in as Siddharth Yadav', 'success');
+    async function loginAsDemoUser() {
+      try {
+        const res = await fetch('/api/auth/demo', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Demo sign-in is unavailable.');
+        applyAuthenticatedUser(data.user);
+        showToast('Signed in with a temporary demo account', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     function applyAuthenticatedUser(user) {
@@ -749,24 +850,32 @@
       loadUserHistory();
     }
 
-    function logoutUser() {
-      localStorage.removeItem('resumeroast_user');
+    async function logoutUser() {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+      } catch (err) {
+        console.error('Sign-out request failed:', err);
+      }
       currentUser = null;
+      savedHistoryRecords = [];
       document.getElementById('app-workspace').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       showToast('Signed out', 'info');
     }
 
     async function saveAnalysisToMongoDB(rawText, targetRole, analysis) {
-      if (!currentUser?.email) return;
+      if (!currentUser?.email) return false;
       try {
         const res = await fetch('/api/resumes/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
           body: JSON.stringify({
-            userEmail: currentUser.email,
-            userName: currentUser.name,
-            userPicture: currentUser.picture,
             fileName: currentUploadedFileName,
             targetRole,
             overallScore: analysis.overallScore,
@@ -775,20 +884,42 @@
             analysisData: analysis
           })
         });
-        if (res.ok) await loadUserHistory();
-      } catch (_) {}
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.saved !== true) {
+          showToast(data.error || 'Analysis completed, but could not save it to history.', 'error');
+          return false;
+        }
+        await loadUserHistory();
+        return true;
+      } catch (err) {
+        console.error('Resume save request failed:', err);
+        showToast('Analysis completed, but a network error prevented saving to history.', 'error');
+        return false;
+      }
     }
 
     async function loadUserHistory() {
       if (!currentUser?.email) return;
       try {
-        const res = await fetch(`/api/resumes?email=${encodeURIComponent(currentUser.email)}`);
-        const data = await res.json();
-        savedHistoryRecords = data.records || [];
+        const res = await fetch('/api/resumes', { credentials: 'same-origin', cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            showToast('Your session expired. Please sign in again.', 'error');
+            await logoutUser();
+            return;
+          }
+          throw new Error(data.error || 'Could not load resume history.');
+        }
+        savedHistoryRecords = Array.isArray(data.records) ? data.records : [];
         document.getElementById('history-count-badge').textContent = savedHistoryRecords.length;
         renderHistoryGrid();
+        if (data.dbConnected === false) {
+          showToast('History is temporarily unavailable because the database is disconnected.', 'info');
+        }
       } catch (err) {
         console.error('History fetch error:', err);
+        showToast(err.message || 'Could not load resume history. Please try again.', 'error');
       }
     }
 
@@ -857,14 +988,29 @@
     }
 
     async function deleteHistoryRecord(id) {
+      if (!/^[a-f0-9]{24}$/i.test(String(id).trim())) {
+        showToast('Invalid resume record. Refresh history and try again.', 'error');
+        return;
+      }
       try {
-        const res = await fetch(`/api/resumes/${id}`, { method: 'DELETE' });
-        if (res.ok) {
-          showToast('Deleted from MongoDB history', 'info');
-          loadUserHistory();
+        const res = await fetch(`/api/resumes/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            showToast('Your session expired. Please sign in again.', 'error');
+            await logoutUser();
+            return;
+          }
+          throw new Error(data.error || 'Could not delete this resume.');
         }
+        showToast('Deleted from resume history.', 'success');
+        await loadUserHistory();
       } catch (err) {
-        showToast('Failed to delete record', 'error');
+        console.error('Resume delete request failed:', err);
+        showToast(err.message || 'Network error: failed to delete record.', 'error');
       }
     }
 
@@ -949,7 +1095,11 @@
         info: 'bg-zinc-900/95 border-orange-500/50 text-zinc-100'
       };
       toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔥'}</span><span>${message}</span>`;
+      const icon = document.createElement('span');
+      icon.textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔥';
+      const text = document.createElement('span');
+      text.textContent = String(message ?? '');
+      toast.append(icon, text);
       container.appendChild(toast);
       requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
       setTimeout(() => { toast.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3200);
@@ -1013,7 +1163,7 @@
         try {
           const fd = new FormData();
           fd.append('resumePdf', file);
-          const res = await fetch('/api/extract-pdf', { method: 'POST', body: fd });
+          const res = await fetch('/api/extract-pdf', { method: 'POST', credentials: 'same-origin', body: fd });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'PDF extraction failed');
           document.getElementById('resume-input').value = data.text;
@@ -1206,17 +1356,21 @@
     }
 
     async function callGroqBackend(resumeText, jdText, role, baseline) {
-      const toggle = document.getElementById('use-gemini-toggle');
+      const toggle = document.getElementById('use-ai-toggle');
       if (!toggle || !toggle.checked) return baseline;
 
       try {
         const res = await fetch('/api/roast', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ resumeText, role, jdText })
         });
-        const parsed = await res.json();
-        if (!res.ok) return baseline;
+        const parsed = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          baseline.aiError = parsed.error || 'AI critique could not be completed.';
+          return baseline;
+        }
 
         if (typeof parsed.overallScore === 'number') baseline.overallScore = Math.max(0, Math.min(100, Math.round(parsed.overallScore)));
         if (parsed.subscores) {
@@ -1248,7 +1402,8 @@
 
         baseline.aiEnhanced = true;
         return baseline;
-      } catch (_) {
+      } catch (err) {
+        baseline.aiError = err.message || 'AI critique is temporarily unavailable.';
         return baseline;
       }
     }
@@ -1263,14 +1418,6 @@
         return;
       }
 
-      const cacheKey = `${role}::${jdText}::${resumeText.replace(/\s+/g, ' ')}`;
-      if (analysisCache.has(cacheKey)) {
-        lastAnalysisResult = analysisCache.get(cacheKey);
-        renderRoastDashboard(lastAnalysisResult, role);
-        showToast(`Loaded exact score for ${role}`, 'success');
-        return;
-      }
-
       const btn = document.getElementById('roast-submit-btn');
       const overlay = document.getElementById('scan-overlay');
       btn.disabled = true;
@@ -1278,22 +1425,39 @@
 
       const baseline = computeDeterministicBaseline(resumeText, jdText, role);
       let finalResult = baseline;
+      const aiEnabled = document.getElementById('use-ai-toggle')?.checked === true;
+      const autoSaveEnabled = document.getElementById('auto-save-toggle')?.checked === true;
 
-      if (baseline.isValidResume) {
-        finalResult = await callGroqBackend(resumeText, jdText, role, baseline);
+      try {
+        if (baseline.isValidResume && aiEnabled) {
+          finalResult = await callGroqBackend(resumeText, jdText, role, baseline);
+        }
+      } finally {
+        overlay.classList.add('hidden');
+        btn.disabled = false;
       }
 
-      overlay.classList.add('hidden');
-      btn.disabled = false;
-
-      analysisCache.set(cacheKey, finalResult);
       lastAnalysisResult = finalResult;
       renderRoastDashboard(finalResult, role);
 
-      if (finalResult.isValidResume) {
-        saveAnalysisToMongoDB(resumeText, role, finalResult);
+      if (!finalResult.isValidResume) {
+        showToast('This document does not look like a resume. No history record was saved.', 'warning');
+        return;
       }
-      showToast('Analyzed & saved to MongoDB History!', 'success');
+
+      if (aiEnabled && !finalResult.aiEnhanced) {
+        showToast(finalResult.aiError || 'Deep AI critique is unavailable. Showing the standard ATS analysis instead.', 'warning');
+      } else if (!aiEnabled) {
+        showToast('Deep AI is OFF. Showing the standard ATS analysis.', 'info');
+      }
+
+      if (!autoSaveEnabled) {
+        showToast('Auto-Save is OFF. This analysis was not added to History.', 'info');
+        return;
+      }
+
+      const saved = await saveAnalysisToMongoDB(resumeText, role, finalResult);
+      if (saved) showToast('Analysis complete and saved to history!', 'success');
     }
 
     function renderRoastDashboard(data, roleName) {
@@ -1383,9 +1547,9 @@
     function fixEntireResumeAndOpenBuilder() {
       const rawText = (document.getElementById("resume-input")?.value || "").trim();
       const role = getSelectedRole();
-      const keptPhoto = typeof loadPersistedPhotoIfMissing === "function" ? (builderState.photo || builderState.avatar || "") : (builderState.photo || builderState.avatar || "");
       const fx = lastAnalysisResult && lastAnalysisResult.fixedResume ? lastAnalysisResult.fixedResume : null;
-      const preservedPhoto = builderState.photo || builderState.avatar || builderState.picture || fx?.photo || fx?.avatar || currentUser?.picture || "";
+      // Only keep a photo explicitly selected in Resume Builder; never copy the Google account avatar.
+      const preservedPhoto = builderState.photo || builderState.avatar || "";
 
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
@@ -1483,7 +1647,6 @@
       if (typeof syncBuilderInputsFromState === "function") syncBuilderInputsFromState();
       if (typeof renderBuilderPreview === "function") renderBuilderPreview();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (keptPhoto && typeof persistBuilderPhoto === "function") 
       if (typeof syncBuilderPhotoUI === "function") syncBuilderPhotoUI();
       showToast("✨ Fixed Your Resume & Loaded Builder!", "success");
     }
